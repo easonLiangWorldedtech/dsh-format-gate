@@ -7,13 +7,17 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { RULE_CATALOG, SETTINGS_GROUPS } from './catalog.ts'
+import { DICTIONARIES, RULE_LABELS, type FormatGateLocaleKey } from './locales.ts'
+
+export const NS = 'formatGate' as const
 
 /** Plugin name of the browser half. */
 export const name = 'format-gate-client'
 
 /** Services the browser half requires. */
-export const inject = ['slots']
+export const inject = ['slots', 'locale']
 
 /** One finding as the Host projector persisted it. */
 export interface CardFinding {
@@ -104,30 +108,44 @@ const MUTED = 'var(--dsw-color-muted, #6e7781)'
 const DANGER = 'var(--dsw-color-danger, #c62828)'
 const WARNING = 'var(--dsw-color-warning, #ed6c02)'
 
+/** Locale translate function the renderer hands a registered entry. */
+type Translate = (key: FormatGateLocaleKey) => string
+
+/**
+ * Translate one key, falling back to English when the renderer supplied no translator.
+ * @param t - the translator, when present.
+ * @param key - dictionary key.
+ * @param fallback - English text used without a translator.
+ * @returns the localized text.
+ */
+function tr(t: Translate | undefined, key: FormatGateLocaleKey, fallback: string): string {
+  return t === undefined ? fallback : t(key)
+}
+
 function chip(label: string, color: string, key: string): ReactElement {
   return createElement('span', { key, style: { border: '1px solid ' + color, borderRadius: 6, color, fontSize: 11, padding: '0 6px', whiteSpace: 'nowrap' } }, label)
 }
 
-function fileHeading(file: CardFile): ReactElement {
+function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
   const status = file.status ?? 'unknown'
   const color = STATUS_COLORS[status] ?? MUTED
   const marks = [
     createElement('span', { key: 'path', style: { fontFamily: 'ui-monospace, monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, file.path ?? '(unknown)'),
     chip(status, color, 'status'),
-    file.formatted === true ? chip(file.changed === true ? 'formatted, changed' : 'formatted', MUTED, 'formatting') : null,
+    file.formatted === true ? chip(file.changed === true ? tr(t, 'cardFormattedChanged', 'formatted, changed') : tr(t, 'cardFormatted', 'formatted'), MUTED, 'formatting') : null,
     createElement('span', { key: 'counts', style: { opacity: 0.7 } }, String(file.errors ?? 0) + 'E ' + String(file.warnings ?? 0) + 'W'),
   ]
   return createElement('div', { style: { alignItems: 'center', display: 'flex', gap: 6, flexWrap: 'wrap' } }, marks)
 }
 
-function findingLines(file: CardFile): ReactElement[] {
+function findingLines(file: CardFile, t: Translate | undefined): ReactElement[] {
   const findings = file.findings ?? []
   const shown: ReactElement[] = findings.slice(0, 3).map((finding, index) => createElement('div', {
     key: (finding.rule ?? '?') + ':' + String(finding.line ?? '-') + ':' + String(index),
     style: { color: finding.severity === 'error' ? DANGER : WARNING, paddingLeft: 10 },
   }, (finding.rule ?? '?') + (finding.line == null ? '' : ':' + String(finding.line)) + ' - ' + (finding.message ?? '')))
   if (findings.length > 3) {
-    shown.push(createElement('div', { key: 'more', style: { opacity: 0.6, paddingLeft: 10 } }, '+' + String(findings.length - 3) + ' more finding(s)'))
+    shown.push(createElement('div', { key: 'more', style: { opacity: 0.6, paddingLeft: 10 } }, '+' + String(findings.length - 3) + ' ' + tr(t, 'cardMore', 'more finding(s)')))
   }
   return shown
 }
@@ -137,24 +155,25 @@ function findingLines(file: CardFile): ReactElement[] {
  * @param props - the slot owner record for this call.
  * @returns the card element.
  */
-export function FormatGateCard(props: { phase?: string; block?: RecordLike }): ReactElement | null {
+export function FormatGateCard(props: { phase?: string; block?: RecordLike; t?: Translate | undefined }): ReactElement | null {
   const block = props.block
+  const t = props.t
   if (block === undefined) return null
   const view = cardView({ ...block, phase: block.phase ?? props.phase })
   const errors = view.files.reduce((total, file) => total + (file.errors ?? 0), 0)
   const warnings = view.files.reduce((total, file) => total + (file.warnings ?? 0), 0)
-  const badge = view.ok === null ? 'running' : view.ok ? 'ok' : 'blocked'
+  const badge = view.ok === null ? tr(t, 'cardRunning', 'running') : view.ok ? tr(t, 'cardOk', 'ok') : tr(t, 'cardBlocked', 'blocked')
   const header = createElement('div', { style: { alignItems: 'baseline', display: 'flex', gap: 8, marginBottom: view.files.length > 0 ? 6 : 0 } },
-    createElement('strong', { key: 'title' }, 'format gate'),
+    createElement('strong', { key: 'title' }, tr(t, 'cardTitle', 'format gate')),
     createElement('span', { key: 'badge', style: { color: view.ok === false ? DANGER : MUTED } }, badge),
     view.files.length > 0
-      ? createElement('span', { key: 'counts', style: { opacity: 0.7 } }, String(view.files.length) + ' file(s), ' + String(errors) + ' error(s), ' + String(warnings) + ' warning(s)')
+      ? createElement('span', { key: 'counts', style: { opacity: 0.7 } }, String(view.files.length) + ' ' + tr(t, 'cardFiles', 'file(s)') + ', ' + String(errors) + ' ' + tr(t, 'cardErrors', 'error(s)') + ', ' + String(warnings) + ' ' + tr(t, 'cardWarnings', 'warning(s)'))
       : null,
   )
   const pending = view.pendingPaths.length > 0
     ? createElement('div', { style: { opacity: 0.75, fontFamily: 'ui-monospace, monospace' } }, view.pendingPaths.join(', '))
     : null
-  const rows = view.files.map(file => createElement('div', { key: file.path ?? file.language, style: { marginTop: 6 } }, fileHeading(file), ...findingLines(file)))
+  const rows = view.files.map(file => createElement('div', { key: file.path ?? file.language, style: { marginTop: 6 } }, fileHeading(file, t), ...findingLines(file, t)))
   const fallback = view.fallbackText !== null
     ? createElement('pre', { style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, view.fallbackText)
     : null
@@ -188,6 +207,7 @@ interface ConfigFormLike {
 interface SectionProps {
   readonly mutate?: (ops: readonly SettingsOp[], revision?: number) => Promise<boolean> | undefined
   readonly useConfigForm?: (<T>(select: (snapshot: SettingsSnapshot) => T) => T) | undefined
+  readonly t?: Translate | undefined
 }
 
 function summaryLine(form: SettingsForm | undefined): string {
@@ -259,7 +279,7 @@ function textareaField(label: string, text: string, onCommit: (next: string) => 
  * @param submit - the write callback.
  * @returns the field list.
  */
-function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp[]) => void): ReactElement {
+function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp[]) => void, t: Translate | undefined): ReactElement {
   const value = asObject(state.value) ?? {}
   const format = asObject(value.format) ?? {}
   const gate = asObject(value.gate) ?? {}
@@ -270,15 +290,16 @@ function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp
   const ruleFields = SETTINGS_GROUPS.flatMap(group => {
     const entries = RULE_CATALOG.filter(entry => entry.group === group)
     if (entries.length === 0) return []
-    const rows: ReactElement[] = [heading(group)]
+    const groupKey: Partial<Record<string, FormatGateLocaleKey>> = { Markdown: 'markdown', YAML: 'yaml', 'Hidden characters': 'hidden', 'Custom formats': 'customFormats' }
+    const rows: ReactElement[] = [heading(tr(t, groupKey[group] ?? 'markdown', group))]
     for (const entry of entries) {
       const configured = rules[entry.id]
       const current = typeof configured === 'string' ? configured : 'default'
-      rows.push(selectField(entry.label, [
-        { value: 'default', label: 'default (' + entry.default + ')' },
-        { value: 'off', label: 'off' },
-        { value: 'warn', label: 'warn' },
-        { value: 'error', label: 'error' },
+      rows.push(selectField(tr(t, RULE_LABELS[entry.id] ?? 'ruleMdCrlf', entry.label), [
+        { value: 'default', label: tr(t, 'defaultValue', 'default') + ' (' + tr(t, entry.default === 'error' ? 'error' : 'warn', entry.default) + ')' },
+        { value: 'off', label: tr(t, 'off', 'off') },
+        { value: 'warn', label: tr(t, 'warn', 'warn') },
+        { value: 'error', label: tr(t, 'error', 'error') },
       ], current, next => {
         if (next === 'default') unset(['rules', entry.id])
         else set(['rules', entry.id], next)
@@ -287,22 +308,22 @@ function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp
     return rows
   })
   return createElement('div', { style: { display: 'grid', gap: 8, fontSize: 12 } },
-    heading('Files'),
-    numberField('Largest file (bytes)', value.maxFileBytes, next => { set(['maxFileBytes'], next) }),
-    heading('Formatting'),
-    checkboxField('Allow auto-format when the model asks', format.enabled !== false, next => { set(['format', 'enabled'], next) }),
-    numberField('Print width', format.printWidth, next => { set(['format', 'printWidth'], next) }),
-    numberField('Tab width', format.tabWidth, next => { set(['format', 'tabWidth'], next) }),
-    heading('Tool-call gate'),
-    checkboxField('Check write and edit payloads before they run', gate.onToolCalls === true, next => { set(['gate', 'onToolCalls'], next) }),
-    checkboxField('Format the file after a successful write or edit', gate.formatOnWrite === true, next => { set(['gate', 'formatOnWrite'], next) }),
-    selectField('On error findings', [{ value: 'deny', label: 'deny the call' }, { value: 'ask', label: 'ask the user' }], typeof on.error === 'string' ? on.error : 'deny', next => { set(['gate', 'on', 'error'], next) }),
-    selectField('On warning findings', [{ value: 'ignore', label: 'ignore' }, { value: 'ask', label: 'ask the user' }], typeof on.warn === 'string' ? on.warn : 'ignore', next => { set(['gate', 'on', 'warn'], next) }),
+    heading(tr(t, 'files', 'Files')),
+    numberField(tr(t, 'largestFile', 'Largest file (bytes)'), value.maxFileBytes, next => { set(['maxFileBytes'], next) }),
+    heading(tr(t, 'formatting', 'Formatting')),
+    checkboxField(tr(t, 'allowAutoFormat', 'Allow auto-format when the model asks'), format.enabled !== false, next => { set(['format', 'enabled'], next) }),
+    numberField(tr(t, 'printWidth', 'Print width'), format.printWidth, next => { set(['format', 'printWidth'], next) }),
+    numberField(tr(t, 'tabWidth', 'Tab width'), format.tabWidth, next => { set(['format', 'tabWidth'], next) }),
+    heading(tr(t, 'gateGroup', 'Tool-call gate')),
+    checkboxField(tr(t, 'checkPayloads', 'Check write and edit payloads before they run'), gate.onToolCalls === true, next => { set(['gate', 'onToolCalls'], next) }),
+    checkboxField(tr(t, 'formatOnWrite', 'Format the file after a successful write or edit'), gate.formatOnWrite === true, next => { set(['gate', 'formatOnWrite'], next) }),
+    selectField(tr(t, 'onError', 'On error findings'), [{ value: 'deny', label: tr(t, 'deny', 'deny the call') }, { value: 'ask', label: tr(t, 'ask', 'ask the user') }], typeof on.error === 'string' ? on.error : 'deny', next => { set(['gate', 'on', 'error'], next) }),
+    selectField(tr(t, 'onWarn', 'On warning findings'), [{ value: 'ignore', label: tr(t, 'ignore', 'ignore') }, { value: 'ask', label: tr(t, 'ask', 'ask the user') }], typeof on.warn === 'string' ? on.warn : 'ignore', next => { set(['gate', 'on', 'warn'], next) }),
     ...ruleFields,
     createElement('details', { style: { marginTop: 6 }, key: 'advanced' },
-      createElement('summary', { style: { cursor: 'pointer', opacity: 0.8 } }, 'Advanced: scope overrides (JSON)'),
-      createElement('p', { style: { opacity: 0.7 } }, 'Overrides keyed by agent preset, session mode, or workspace root. Precedence: defaults, then preset, then mode, then workspace.'),
-      textareaField('Scopes', JSON.stringify(asObject(value.scopes) ?? { presets: [], modes: [], workspaces: [] }, null, 2), text => {
+      createElement('summary', { style: { cursor: 'pointer', opacity: 0.8 } }, tr(t, 'advanced', 'Advanced: scope overrides (JSON)')),
+      createElement('p', { style: { opacity: 0.7 } }, tr(t, 'scopesHint', 'Overrides keyed by agent preset, session mode, or workspace root. Precedence: defaults, then preset, then mode, then workspace.')),
+      textareaField(tr(t, 'scopes', 'Scopes'), JSON.stringify(asObject(value.scopes) ?? { presets: [], modes: [], workspaces: [] }, null, 2), text => {
         try { set(['scopes'], JSON.parse(text)) } catch { /* invalid JSON stays local until the next valid edit */ }
       }),
     ),
@@ -314,16 +335,17 @@ function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp
  * @param props - view mode and the Host-owned form.
  * @returns the summary line or the editable page.
  */
-export function FormatGateSettingsCard(props: { view?: 'summary' | 'page'; form?: SettingsForm | undefined }): ReactElement | null {
+export function FormatGateSettingsCard(props: { view?: 'summary' | 'page'; form?: SettingsForm | undefined; t?: Translate | undefined }): ReactElement | null {
   const form = props.form
+  const t = props.t
   if (props.view === 'summary') return createElement('span', null, summaryLine(form))
   if (form === undefined) return null
   const state = form.state
-  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, 'Loading configuration...')
+  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'loading', 'Loading configuration...'))
   if (state.status === 'unavailable' || state.writable === false) {
-    return createElement('div', { style: { opacity: 0.7 } }, 'This profile does not accept configuration writes.')
+    return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'readOnly', 'This profile does not accept configuration writes.'))
   }
-  return settingsBody(state, ops => { void form.mutate(ops, state.revision) })
+  return settingsBody(state, ops => { void form.mutate(ops, state.revision) }, t)
 }
 
 /**
@@ -334,13 +356,14 @@ export function FormatGateSettingsCard(props: { view?: 'summary' | 'page'; form?
 export function FormatGateSection(props: SectionProps): ReactElement | null {
   const mutate = props.mutate
   const useConfigForm = props.useConfigForm
+  const t = props.t
   if (mutate === undefined || useConfigForm === undefined) return null
   const state = useConfigForm(snapshot => snapshot)
-  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, 'Loading configuration...')
+  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'loading', 'Loading configuration...'))
   if (state.status === 'unavailable' || state.writable === false) {
-    return createElement('div', { style: { opacity: 0.7 } }, 'This profile does not accept configuration writes.')
+    return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'readOnly', 'This profile does not accept configuration writes.'))
   }
-  return settingsBody(state, ops => { void mutate(ops, state.revision) })
+  return settingsBody(state, ops => { void mutate(ops, state.revision) }, t)
 }
 
 /**
@@ -349,18 +372,20 @@ export function FormatGateSection(props: SectionProps): ReactElement | null {
  */
 export function apply(ctx: Context): void {
   console.info('[dsh-format-gate] client apply')
+  const t = ctx.locale.bind(NS) as unknown as Translate
+  ctx.effect(() => ctx.locale.register(NS, DICTIONARIES), 'dsh-format-gate: dictionaries')
   try {
     ctx.slots.inject('tool.call.toolview', () => {
       console.info('[dsh-format-gate] tool.call.toolview declared')
       return ctx.slots.register(
-        { name: 'tool.call.toolview', key: 'format_gate' },
+        { name: 'tool.call.toolview', key: 'format_gate', locale: NS },
         FormatGateCard as unknown as ComponentType<never>,
       )
     })
     ctx.slots.inject('plugins.row.config', () => {
       console.info('[dsh-format-gate] plugins.row.config declared')
       return ctx.slots.register(
-        { name: 'plugins.row.config', key: 'dsh-format-gate#format-gate' },
+        { name: 'plugins.row.config', key: 'dsh-format-gate#format-gate', locale: NS },
         FormatGateSettingsCard as unknown as ComponentType<never>,
       )
     })
@@ -378,9 +403,11 @@ export function apply(ctx: Context): void {
           name: 'settings.section',
           id: 'format-gate',
           order: 30,
-          label: () => 'Format gate',
+          label: () => t('title'),
+          locale: NS,
           inject: () => ({
             mutate: (ops: readonly SettingsOp[], revision?: number) => configForm.mutate(ops, revision),
+            t,
             hooks: { configForm },
           }),
         }, FormatGateSection as unknown as ComponentType<never>)
