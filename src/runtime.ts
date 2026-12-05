@@ -2,7 +2,7 @@
 
 import { resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import { configAdapter, markdownAdapter, yamlAdapter } from './adapters.ts'
+import { configAdapter, javascriptAdapter, markdownAdapter, typescriptAdapter, yamlAdapter } from './adapters.ts'
 import type { AppliedConfig, FormatSpecConfig, RootConfig } from './config.ts'
 import { fieldValue, snapshotConfig } from './config.ts'
 import { createRegistry, type FormatGateRegistry } from './registry.ts'
@@ -63,6 +63,8 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
   const registry = createRegistry()
   registry.registerAdapter(markdownAdapter())
   registry.registerAdapter(yamlAdapter())
+  registry.registerAdapter(javascriptAdapter())
+  registry.registerAdapter(typescriptAdapter())
   let customAdapters: (() => void)[] = []
   let formatsKey = ''
   /**

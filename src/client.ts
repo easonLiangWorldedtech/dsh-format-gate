@@ -365,7 +365,7 @@ function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp
   for (const group of SETTINGS_GROUPS) {
     const entries = RULE_CATALOG.filter(entry => entry.group === group)
     if (entries.length === 0) continue
-    const groupKey: Partial<Record<string, FormatGateLocaleKey>> = { Markdown: 'markdown', YAML: 'yaml', 'Hidden characters': 'hidden', 'Custom formats': 'customFormats' }
+    const groupKey: Partial<Record<string, FormatGateLocaleKey>> = { Markdown: 'markdown', YAML: 'yaml', 'JavaScript / TypeScript': 'javascript', 'Hidden characters': 'hidden', 'Custom formats': 'customFormats' }
     ruleRows.push(heading(tr(t, groupKey[group] ?? 'markdown', group)))
     for (const entry of entries) {
       const configured = rules[entry.id]

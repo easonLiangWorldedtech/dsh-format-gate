@@ -205,16 +205,16 @@ function scanTabIndents(source: string, collector: FindingCollector): void {
  * @param plugins - loaded prettier plugins.
  * @returns findings.
  */
-export async function genericGate(source: string, options: GateOptions, parser: string, rules: readonly string[], plugins: readonly unknown[]): Promise<Finding[]> {
+export async function genericGate(source: string, options: GateOptions, parser: string, rules: readonly string[], plugins: readonly unknown[], ids: { parse: string; newline: string } = { parse: 'parse', newline: 'trailing-newline' }): Promise<Finding[]> {
   const collector = new FindingCollector(options)
   if (rules.includes('parse')) {
     try {
       await formatWithPrettier(source, parser, { printWidth: 80, tabWidth: 2 }, plugins)
     } catch (error) {
-      collector.add('parse', error instanceof Error ? error.message : String(error))
+      collector.add(ids.parse, error instanceof Error ? error.message : String(error))
     }
   }
-  if (rules.includes('trailing-newline') && !source.endsWith('\n')) collector.add('trailing-newline', 'file does not end with a newline')
+  if (rules.includes('trailing-newline') && !source.endsWith('\n')) collector.add(ids.newline, 'file does not end with a newline')
   return collector.result().findings
 }
 

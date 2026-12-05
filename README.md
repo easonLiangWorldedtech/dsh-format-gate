@@ -8,7 +8,7 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 - **Hidden-character checks** — BOM, zero-width, bidi, control, and non-breaking-space characters.
 - **Tool-call gate** — optionally denies `write`/`edit` calls whose Markdown/YAML payload would fail the rules.
 - **Post-write formatting** — optionally formats the committed file after a successful `write`/`edit`, with no agent action.
-- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown and YAML.
+- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript (`.js`, `.mjs`, `.cjs`, `.jsx`), and TypeScript (`.ts`, `.mts`, `.cts`, `.tsx`).
 - **Configurable toggles** — runtime defaults plus per-preset, per-mode (`plan`/`execute`), and per-workspace overrides.
 
 ## Install
@@ -46,19 +46,30 @@ Config-declared formats reuse Prettier parsers:
     formats:
       - { id: toml, extensions: [toml], parser: toml }
     format:
-      plugins: [!!js(import('prettier-plugin-toml'))]
+      plugins: [!!js(import('prettier-plugin-toml')) ]
 ```
 
 Other plugins can register fully custom adapters:
 
 ```js
 export function apply(ctx) {
-  ctx.effect(() => ctx.formatGate.registerAdapter({
-    id: 'ini',
-    match: { extensions: ['ini'] },
-    gate: source => source.includes('\u200b') ? [{ rule: 'ini-hidden', severity: 'error', message: 'hidden character' }] : [],
-    // omit format to stay gate-only
-  }))
+  ctx.effect(() =>
+    ctx.formatGate.registerAdapter({
+      id: "ini",
+      match: { extensions: ["ini"] },
+      gate: (source) =>
+        source.includes("\u200b")
+          ? [
+              {
+                rule: "ini-hidden",
+                severity: "error",
+                message: "hidden character",
+              },
+            ]
+          : [],
+      // omit format to stay gate-only
+    }),
+  );
 }
 ```
 
@@ -68,9 +79,10 @@ export function apply(ctx) {
 - id: format-gate
   config:
     scopes:
-      presets:    [ { name: creator, config: { gate: { formatOnWrite: true } } } ]
-      modes:      [ { mode: plan, config: { gate: { onToolCalls: false } } } ]
-      workspaces: [ { root: C:/work/site, config: { rules: { md-crlf: error } } } ]
+      presets: [{ name: creator, config: { gate: { formatOnWrite: true } } }]
+      modes: [{ mode: plan, config: { gate: { onToolCalls: false } } }]
+      workspaces:
+        [{ root: C:/work/site, config: { rules: { md-crlf: error } } }]
 ```
 
 Precedence: defaults < preset < mode < workspace.
@@ -100,4 +112,3 @@ npm run gen-spec     # regenerate spec/tool.schema.json (after build)
 ## License
 
 MIT
-
