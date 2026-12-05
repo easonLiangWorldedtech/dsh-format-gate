@@ -84,7 +84,7 @@ export type FieldRef<T> = T | ConfigRef<T>
 export interface AppliedConfig {
   enabled: boolean
   toolName: string
-  formats: FormatSpecConfig[]
+  formats: FieldRef<FormatSpecConfig[]>
   maxFileBytes: FieldRef<number>
   rules: FieldRef<Record<string, RuleSeverity>>
   format: FieldRef<FormatConfig>
@@ -115,7 +115,7 @@ export const Config = z.object({
     extensions: z.array(z.string()).required(),
     parser: z.string(),
     gateRules: z.array(z.union([z.const('parse'), z.const('trailing-newline')])),
-  })).default([]).description('Custom formats formatted by prettier parsers. Changing it remounts the plugin.'),
+  })).default([]).volatile().description('Custom formats formatted by prettier parsers; adapters refresh on the next call.'),
   format: z.object({
     enabled: z.boolean().default(true),
     printWidth: z.number().default(80),
@@ -202,7 +202,7 @@ export function toAppliedConfig(root: RootConfig): AppliedConfig {
   return {
     enabled: root.enabled,
     toolName: root.toolName,
-    formats: root.formats,
+    formats: { get: () => root.formats },
     maxFileBytes: { get: () => root.maxFileBytes },
     rules: { get: () => root.rules },
     format: { get: () => root.format },
@@ -222,7 +222,7 @@ export function snapshotConfig(applied: AppliedConfig): RootConfig {
     toolName: applied.toolName,
     maxFileBytes: fieldValue(applied.maxFileBytes),
     rules: fieldValue(applied.rules),
-    formats: applied.formats,
+    formats: fieldValue(applied.formats),
     format: fieldValue(applied.format),
     gate: fieldValue(applied.gate),
     scopes: fieldValue(applied.scopes),
