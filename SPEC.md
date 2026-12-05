@@ -105,7 +105,7 @@ interface FormatAdapter {
 ```
 
 - The registry (`ctx.formatGate`) resolves the adapter claiming a path's extension; the longest extension wins and duplicate claims fail at registration.
-- Built-in adapters: `markdown` (`.md`, `.markdown`), `yaml` (`.yaml`, `.yml`), `javascript` (`.js`, `.mjs`, `.cjs`, `.jsx`, prettier `babel`), and `typescript` (`.ts`, `.mts`, `.cts`, `.tsx`, prettier `typescript`). The script adapters report `js-parse` and `js-trailing-newline`.
+- Built-in adapters: `markdown` (`.md`, `.markdown`), `yaml` (`.yaml`, `.yml`), `javascript` (`.js`, `.mjs`, `.cjs`, `.jsx`, prettier `babel`), `typescript` (`.ts`, `.mts`, `.cts`, `.tsx`, prettier `typescript`), `json` (`.json`, `.webmanifest`, prettier `json`), `jsonc` (`.jsonc`, prettier `jsonc`), `css` (`.css`), `scss` (`.scss`), `less` (`.less`), and `html` (`.html`, `.htm`). Each reports `<prefix>-parse` and `<prefix>-trailing-newline`, where the prefix is `js`, `json`, `css`, or `html`.
 - Config-declared adapters (`formats`): `id`, `extensions`, optional `parser` (defaults to `id`), optional `gateRules` (defaults to `parse` and `trailing-newline`). Their formatter is the named prettier parser.
 - Programmatic adapters: `ctx.formatGate.registerAdapter(adapter)` from another plugin; the returned disposer removes the adapter. A programmatic adapter without `format` is gate-only.
 - Custom prettier parsers load through `format.plugins` (a cordis.yml `!!js(import('prettier-plugin-x'))` expression is supported) or an adapter's `prettierPlugin`.
@@ -122,11 +122,13 @@ Formatting uses `endOfLine: 'lf'`, so formatted files normalize to LF regardless
 
 ## Tool-call gate
 
-With `gate.onToolCalls: true`, `tools/pre-execute` gates the payload a `write` or `edit` call would leave on disk:
+With `gate.onToolCalls: true`, `tools/pre-execute` gates the payload of every tool listed in `gate.tools`:
 
 - `write`: gates its `content` argument.
 - `edit`: gates the file after simulating the unique `old_string` → `new_string` replacement; a missing file or absent `old_string` skips the gate.
-- Other tools and non-claimed extensions are skipped.
+- Other plain names: the target path is `file_path`, `path`, `filePath`, or `target_file`, and the text is `content`, `file_text`, or `text`. This covers MCP `write_file` tools and `str_replace_editor` create; `str_replace_editor` `str_replace` uses `old_str`/`new_str`.
+- Object mappings declare their own argument names (`name`, `kind`, `path`, `content`, `old`, `new`).
+- Non-claimed extensions are skipped.
 
 Error findings deny the call, or ask when `gate.on.error: 'ask'`; warning findings ask only when `gate.on.warn: 'ask'`. The reason lists up to ten findings with their rule ids and lines.
 
