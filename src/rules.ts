@@ -1,37 +1,12 @@
 /** Built-in gate rules for Markdown, YAML, hidden characters, and report status. @module dsh-format-gate/rules */
 
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
+import { RULE_DEFAULTS } from './catalog.ts'
 import { formatWithPrettier } from './format.ts'
 import type { Finding, GateOptions, Severity } from './types.ts'
 import type { RuleSeverity } from './config.ts'
 
-/** Catalog defaults per rule id; deployment config overrides them. */
-export const RULE_DEFAULTS: Record<string, Severity> = {
-  'yaml-parse': 'error',
-  'yaml-duplicate-key': 'error',
-  'yaml-tab-indent': 'warn',
-  'yaml-trailing-newline': 'error',
-  'md-unclosed-fence': 'error',
-  'md-heading-jump': 'warn',
-  'md-crlf': 'warn',
-  'md-trailing-whitespace': 'warn',
-  'hidden-bom': 'warn',
-  'hidden-zero-width': 'error',
-  'hidden-bidi': 'warn',
-  'hidden-controls': 'error',
-  'hidden-nbsp': 'warn',
-  parse: 'error',
-  'trailing-newline': 'error',
-  'file-missing': 'error',
-  'file-unreadable': 'error',
-  'file-too-large': 'warn',
-  'unsupported-format': 'warn',
-  'formatter-unsupported': 'warn',
-  'formatting-disabled': 'warn',
-  'format-write-failed': 'error',
-  'format-failed': 'error',
-  'gate-failed': 'error',
-}
+export { RULE_DEFAULTS }
 
 /**
  * Resolve one rule's severity.
