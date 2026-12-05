@@ -63,6 +63,8 @@ describe('FormatGateCard', () => {
     expect(html).toContain('Largest file (bytes)')
     expect(html).toContain('Check write and edit payloads')
     expect(html).toContain('Advanced: scope overrides (JSON)')
+    expect(html).toContain('Custom formats')
+    expect(html).toContain('Add format')
     const summary = renderToStaticMarkup(FormatGateSettingsCard({ view: 'summary', form }))
     expect(summary).toContain('gate on')
     expect(summary).toContain('1 rule override')

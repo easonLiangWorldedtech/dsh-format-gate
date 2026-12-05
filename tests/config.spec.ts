@@ -10,13 +10,13 @@ function field(name: string): SchemaNode {
 
 describe('config schema', () => {
   it('marks the tuning fields volatile so the Web settings form shows them', () => {
-    for (const name of ['maxFileBytes', 'rules', 'format', 'gate', 'scopes']) {
+    for (const name of ['maxFileBytes', 'rules', 'formats', 'format', 'gate', 'scopes']) {
       expect(field(name).meta?.volatile).toBe(true)
     }
   })
 
   it('leaves mount-time fields non-volatile', () => {
-    for (const name of ['enabled', 'toolName', 'formats']) {
+    for (const name of ['enabled', 'toolName']) {
       expect(field(name).meta?.volatile).toBeFalsy()
     }
   })

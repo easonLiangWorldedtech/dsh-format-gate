@@ -3,8 +3,8 @@
 import { resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import { configAdapter, markdownAdapter, yamlAdapter } from './adapters.ts'
-import type { AppliedConfig, RootConfig } from './config.ts'
-import { snapshotConfig } from './config.ts'
+import type { AppliedConfig, FormatSpecConfig, RootConfig } from './config.ts'
+import { fieldValue, snapshotConfig } from './config.ts'
 import { createRegistry, type FormatGateRegistry } from './registry.ts'
 import { effectiveConfig, workspaceRootOf, type ScopeInputs } from './scopes.ts'
 
@@ -63,7 +63,28 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
   const registry = createRegistry()
   registry.registerAdapter(markdownAdapter())
   registry.registerAdapter(yamlAdapter())
-  for (const spec of base.formats) registry.registerAdapter(configAdapter(spec, base.format.plugins))
+  let customAdapters: (() => void)[] = []
+  let formatsKey = ''
+  /**
+   * Rebuild the config-declared adapters when the live `formats` field changed.
+   * @param formats - the current custom format declarations.
+   */
+  const syncAdapters = (formats: readonly FormatSpecConfig[]): void => {
+    const key = JSON.stringify(formats)
+    if (key === formatsKey) return
+    formatsKey = key
+    for (const dispose of customAdapters) dispose()
+    customAdapters = []
+    for (const spec of formats) {
+      try {
+        customAdapters.push(registry.registerAdapter(configAdapter(spec, base.format.plugins)))
+      } catch (error) {
+        // A duplicate or invalid declaration must not take the gate down; the settings page surfaces the text.
+        console.warn('[dsh-format-gate] custom format rejected: ' + (error instanceof Error ? error.message : String(error)))
+      }
+    }
+  }
+  syncAdapters(base.formats)
   const modes = new Map<string, 'plan' | 'execute'>()
   ctx.on('session/event', (session, event) => {
     if (event.type !== 'plan/mode') return
@@ -86,6 +107,7 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
   }
   const resolvePath = (raw: string, agent?: AgentLike): string => resolve(root(agent), raw)
   const configFor = (input: { agent?: AgentLike; path?: string }): RootConfig => {
+    syncAdapters(fieldValue(config.formats))
     const inputs: ScopeInputs = { mode: modeOf(input.agent) }
     const preset = presetOf(input.agent)
     if (preset !== undefined) inputs.preset = preset

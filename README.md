@@ -77,9 +77,9 @@ Precedence: defaults < preset < mode < workspace.
 
 ## Settings form
 
-`maxFileBytes`, `rules`, `format`, `gate`, and `scopes` are volatile config fields. The browser half registers a `settings.section` page titled **Format gate** in the sidebar Settings panel, plus the `plugins.row.config` entry `dsh-format-gate#format-gate` for the Plugins page row.
+`maxFileBytes`, `rules`, `formats`, `format`, `gate`, and `scopes` are volatile config fields. The browser half registers a `settings.section` page titled **Format gate** in the sidebar Settings panel, plus the `plugins.row.config` entry `dsh-format-gate#format-gate` for the Plugins page row.
 
-The page groups the fields: Files, Formatting, Tool-call gate, then one selector per rule (Markdown, YAML, Hidden characters, Custom formats) with `default` / `off` / `warn` / `error`, and a collapsed Advanced section for the `scopes` overrides. Checkboxes and selects write immediately; numbers and JSON fields write on blur. Every save applies to the next tool call without remounting the plugin. `enabled`, `toolName`, and `formats` are mount-time fields: edit them in the profile patch, and HMR remounts the plugin.
+The page is a stack of cards: Files, Formatting, Tool-call gate, Rules (one selector per rule, grouped by Markdown, YAML, Hidden characters, Custom formats, with `default` / `off` / `warn` / `error`), Custom formats (add and remove a format, set its id, extensions, prettier parser, and gate rules), and Advanced for the `scopes` overrides. Custom format edits rebuild the declared adapters on the next tool call. Checkboxes and selects write immediately; numbers and JSON fields write on blur. Every save applies to the next tool call without remounting the plugin. `enabled`, `toolName`, and `formats` are mount-time fields: edit them in the profile patch, and HMR remounts the plugin.
 
 ## Web card
 
