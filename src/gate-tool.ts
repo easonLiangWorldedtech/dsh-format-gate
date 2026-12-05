@@ -37,6 +37,18 @@ function statusFinding(rule: string, message: string, options: GateOptions): Fin
 }
 
 /**
+ * Reduce a thrown failure to one model-facing line without ANSI escapes or a code frame.
+ * @param error - the thrown value.
+ * @param fallback - text used when the value carries no message.
+ * @returns the cleaned message.
+ */
+function errorMessage(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : String(error)
+  const firstLine = raw.split('\n')[0] ?? raw
+  return firstLine.replace(/\u001b\[[0-9;]*m/g, '').trim() || fallback
+}
+
+/**
  * Render the canonical report as model-facing prose.
  * @param value - canonical report.
  * @returns content blocks.
@@ -170,7 +182,7 @@ export function buildGateTool(runtime: Runtime) {
               findings.push(...statusFinding('file-missing', 'file does not exist', options))
             } else {
               status = 'unreadable'
-              findings.push(...statusFinding('file-unreadable', error instanceof Error ? error.message : 'file cannot be read', options))
+              findings.push(...statusFinding('file-unreadable', errorMessage(error, 'file cannot be read'), options))
             }
           }
         }
@@ -187,7 +199,7 @@ export function buildGateTool(runtime: Runtime) {
               truncated = truncated || gated.truncated
               findings.push(...gated.findings)
             } catch (error) {
-              findings.push(...statusFinding('gate-failed', error instanceof Error ? error.message : 'adapter gate failed', options))
+              findings.push(...statusFinding('gate-failed', errorMessage(error, 'adapter gate failed'), options))
             }
             if (args.format === true) {
               if (!config.format.enabled) findings.push(...statusFinding('formatting-disabled', 'formatting is disabled by config', options))
@@ -197,7 +209,7 @@ export function buildGateTool(runtime: Runtime) {
                 try {
                   formattedSource = await adapter.format(source, { printWidth: config.format.printWidth, tabWidth: config.format.tabWidth })
                 } catch (error) {
-                  findings.push(...statusFinding('format-failed', error instanceof Error ? error.message : 'adapter formatter failed', options))
+                  findings.push(...statusFinding('format-failed', errorMessage(error, 'adapter formatter failed'), options))
                 }
                 if (formattedSource === undefined) {
                   // The formatter rejected the source; the finding above carries its reason.
@@ -210,7 +222,7 @@ export function buildGateTool(runtime: Runtime) {
                     changed = true
                   } catch (error) {
                     await rm(temporary, { force: true })
-                    findings.push(...statusFinding('format-write-failed', error instanceof Error ? error.message : 'format write-back failed', options))
+                    findings.push(...statusFinding('format-write-failed', errorMessage(error, 'format write-back failed'), options))
                   }
                 } else {
                   formatted = true
