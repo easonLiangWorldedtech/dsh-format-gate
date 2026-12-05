@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { cardView, FormatGateCard } from '../src/client.ts'
+import { cardView, FormatGateCard, FormatGateSettingsCard } from '../src/client.ts'
 
 const resultRecord = {
   phase: 'result',
@@ -52,5 +52,19 @@ describe('FormatGateCard', () => {
 
   it('renders nothing without a block', () => {
     expect(FormatGateCard({})).toBeNull()
+  })
+
+  it('renders the settings card from the Host form', () => {
+    const form = {
+      state: { status: 'ready', writable: true, revision: 3, value: { maxFileBytes: 2048, rules: { 'md-crlf': 'error' }, format: { enabled: true, printWidth: 100, tabWidth: 2 }, gate: { onToolCalls: true, formatOnWrite: false, on: { error: 'ask', warn: 'ignore' } }, scopes: { presets: [], modes: [], workspaces: [] } } },
+      mutate: async () => true,
+    }
+    const html = renderToStaticMarkup(FormatGateSettingsCard({ view: 'page', form }))
+    expect(html).toContain('Max file bytes')
+    expect(html).toContain('gate.onToolCalls')
+    expect(html).toContain('Rules (JSON)')
+    const summary = renderToStaticMarkup(FormatGateSettingsCard({ view: 'summary', form }))
+    expect(summary).toContain('gate on')
+    expect(summary).toContain('1 rule override')
   })
 })

@@ -1,10 +1,11 @@
 /** Browser half of dsh-format-gate: the dedicated format_gate tool card. @module dsh-format-gate/client */
 
-import { createElement, type ComponentType, type ReactElement } from 'react'
+import { createElement, type ChangeEvent, type ComponentType, type ReactElement } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-// Type-only: brings the client ctx.slots service and the tool.call.toolview slot declaration into the program.
+// Type-only: brings the client ctx.slots service and the slot declarations into the program.
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 
 /** Plugin name of the browser half. */
 export const name = 'format-gate-client'
@@ -162,4 +163,133 @@ export function apply(ctx: Context): void {
     { name: 'tool.call.toolview', key: 'format_gate' },
     FormatGateCard as unknown as ComponentType<never>,
   ))
+  // The row the bundle declares gains a configure control on the bundle page.
+  ctx.slots.inject('plugins.row.config', () => ctx.slots.register(
+    { name: 'plugins.row.config', key: 'dsh-format-gate#format-gate' },
+    FormatGateSettingsCard as unknown as ComponentType<never>,
+  ))
 }
+
+/** The Host-owned form the Plugins page passes to a row configuration entry. */
+interface SettingsFormState {
+  readonly status?: string
+  readonly value?: unknown
+  readonly revision?: number
+  readonly writable?: boolean
+}
+
+interface SettingsOp { op: 'set'; path: string[]; value: unknown }
+
+interface SettingsForm {
+  readonly state: SettingsFormState
+  mutate(ops: readonly SettingsOp[], expectedRevision?: number): Promise<boolean>
+}
+
+/** Props of the row configuration entry. */
+interface SettingsCardProps {
+  readonly view?: 'summary' | 'page'
+  readonly form?: SettingsForm | undefined
+}
+
+function asObject(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+}
+
+function summaryLine(form: SettingsForm | undefined): string {
+  const value = asObject(form?.state.value)
+  if (value === undefined) return 'format-gate configuration'
+  const format = asObject(value.format) ?? {}
+  const gate = asObject(value.gate) ?? {}
+  const rules = asObject(value.rules) ?? {}
+  return [
+    'gate ' + (gate.onToolCalls === true ? 'on' : 'off'),
+    'format on write ' + (gate.formatOnWrite === true ? 'on' : 'off'),
+    String(Object.keys(rules).length) + ' rule override(s)',
+    'max ' + String(value.maxFileBytes ?? '?') + ' bytes',
+    format.enabled === false ? 'formatting disabled' : 'formatting enabled',
+  ].join(', ')
+}
+
+function fieldRow(label: string, control: ReactElement): ReactElement {
+  return createElement('label', { style: { alignItems: 'center', display: 'grid', gap: 6, gridTemplateColumns: '260px 1fr' } },
+    createElement('span', { style: { opacity: 0.85 } }, label),
+    control,
+  )
+}
+
+function numberField(label: string, value: unknown, onCommit: (next: number) => void): ReactElement {
+  return fieldRow(label, createElement('input', {
+    type: 'number',
+    defaultValue: typeof value === 'number' ? String(value) : '',
+    onBlur: (event: ChangeEvent<HTMLInputElement>) => {
+      const next = Number(event.currentTarget.value)
+      if (Number.isFinite(next) && next > 0) onCommit(next)
+    },
+    style: { maxWidth: 200 },
+  }))
+}
+
+function checkboxField(label: string, checked: boolean, onCommit: (next: boolean) => void): ReactElement {
+  return fieldRow(label, createElement('input', {
+    type: 'checkbox',
+    checked,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => { onCommit(event.currentTarget.checked) },
+  }))
+}
+
+function selectField(label: string, options: readonly string[], value: string, onCommit: (next: string) => void): ReactElement {
+  return fieldRow(label, createElement('select', {
+    value,
+    onChange: (event: ChangeEvent<HTMLSelectElement>) => { onCommit(event.currentTarget.value) },
+    style: { maxWidth: 200 },
+  }, options.map(option => createElement('option', { key: option, value: option }, option))))
+}
+
+function textField(label: string, text: string, onCommit: (next: string) => void): ReactElement {
+  return fieldRow(label, createElement('textarea', {
+    defaultValue: text,
+    rows: 6,
+    spellCheck: false,
+    onBlur: (event: ChangeEvent<HTMLTextAreaElement>) => { onCommit(event.currentTarget.value) },
+    style: { fontFamily: 'ui-monospace, monospace', fontSize: 11, width: '100%' },
+  }))
+}
+
+/**
+ * The format-gate row configuration: the volatile fields the settings service projects.
+ * @param props - view mode and the Host-owned form.
+ * @returns the settings entry for summary or page view.
+ */
+export function FormatGateSettingsCard(props: SettingsCardProps): ReactElement | null {
+  const form = props.form
+  if (props.view === 'summary') return createElement('span', null, summaryLine(form))
+  if (form === undefined) return null
+  const state = form.state
+  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, 'Loading configuration...')
+  if (state.status === 'unavailable' || state.writable === false) {
+    return createElement('div', { style: { opacity: 0.7 } }, 'This profile does not accept configuration writes.')
+  }
+  const value = asObject(state.value) ?? {}
+  const format = asObject(value.format) ?? {}
+  const gate = asObject(value.gate) ?? {}
+  const on = asObject(gate.on) ?? {}
+  const submit = (path: string[], next: unknown): void => {
+    void form.mutate([{ op: 'set', path, value: next }], state.revision)
+  }
+  const submitJson = (path: string[], text: string): void => {
+    try { submit(path, JSON.parse(text)) } catch { /* invalid JSON stays local until the next valid edit */ }
+  }
+  return createElement('div', { style: { display: 'grid', gap: 8, fontSize: 12 } },
+    numberField('Max file bytes', value.maxFileBytes, next => { submit(['maxFileBytes'], next) }),
+    checkboxField('Allow auto-format (format.enabled)', format.enabled !== false, next => { submit(['format', 'enabled'], next) }),
+    numberField('Print width', format.printWidth, next => { submit(['format', 'printWidth'], next) }),
+    numberField('Tab width', format.tabWidth, next => { submit(['format', 'tabWidth'], next) }),
+    checkboxField('Gate write/edit payloads (gate.onToolCalls)', gate.onToolCalls === true, next => { submit(['gate', 'onToolCalls'], next) }),
+    checkboxField('Format after write/edit (gate.formatOnWrite)', gate.formatOnWrite === true, next => { submit(['gate', 'formatOnWrite'], next) }),
+    selectField('Gate errors', ['deny', 'ask'], typeof on.error === 'string' ? on.error : 'deny', next => { submit(['gate', 'on', 'error'], next) }),
+    selectField('Gate warnings', ['ignore', 'ask'], typeof on.warn === 'string' ? on.warn : 'ignore', next => { submit(['gate', 'on', 'warn'], next) }),
+    textField('Rules (JSON)', JSON.stringify(asObject(value.rules) ?? {}, null, 2), text => { submitJson(['rules'], text) }),
+    textField('Scopes (JSON)', JSON.stringify(asObject(value.scopes) ?? { presets: [], modes: [], workspaces: [] }, null, 2), text => { submitJson(['scopes'], text) }),
+  )
+}
+
