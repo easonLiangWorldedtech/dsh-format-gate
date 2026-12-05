@@ -159,15 +159,27 @@ export function FormatGateCard(props: { phase?: string; block?: RecordLike }): R
  * @param ctx - browser plugin context carrying the slot registry.
  */
 export function apply(ctx: Context): void {
-  ctx.slots.inject('tool.call.toolview', () => ctx.slots.register(
-    { name: 'tool.call.toolview', key: 'format_gate' },
-    FormatGateCard as unknown as ComponentType<never>,
-  ))
-  // The row the bundle declares gains a configure control on the bundle page.
-  ctx.slots.inject('plugins.row.config', () => ctx.slots.register(
-    { name: 'plugins.row.config', key: 'dsh-format-gate#format-gate' },
-    FormatGateSettingsCard as unknown as ComponentType<never>,
-  ))
+  // Diagnostic breadcrumbs: the Web console shows whether the client half mounted.
+  console.info('[dsh-format-gate] client apply')
+  try {
+    ctx.slots.inject('tool.call.toolview', () => {
+      console.info('[dsh-format-gate] tool.call.toolview declared')
+      return ctx.slots.register(
+        { name: 'tool.call.toolview', key: 'format_gate' },
+        FormatGateCard as unknown as ComponentType<never>,
+      )
+    })
+    // The row the bundle declares gains a configure control on the bundle page.
+    ctx.slots.inject('plugins.row.config', () => {
+      console.info('[dsh-format-gate] plugins.row.config declared')
+      return ctx.slots.register(
+        { name: 'plugins.row.config', key: 'dsh-format-gate#format-gate' },
+        FormatGateSettingsCard as unknown as ComponentType<never>,
+      )
+    })
+  } catch (error) {
+    console.error('[dsh-format-gate] client apply failed', error)
+  }
 }
 
 /** The Host-owned form the Plugins page passes to a row configuration entry. */
