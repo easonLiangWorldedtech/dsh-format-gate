@@ -85,4 +85,3 @@ describe('workspaceRootOf', () => {
     expect(workspaceRootOf(file)).toBe(root)
   })
 })
-

@@ -27,7 +27,8 @@ export const en = {
   error: 'error',
   advanced: 'Advanced: scope overrides (JSON)',
   scopes: 'Scopes',
-  scopesHint: 'Overrides keyed by agent preset, session mode, or workspace root. Precedence: defaults, then preset, then mode, then workspace.',
+  scopesHint:
+    'Overrides keyed by agent preset, session mode, or workspace root. Precedence: defaults, then preset, then mode, then workspace.',
   cardTitle: 'format gate',
   cardOk: 'ok',
   cardBlocked: 'blocked',
@@ -55,7 +56,8 @@ export const en = {
   ruleHtmlParse: 'Parse error',
   ruleHtmlTrailingNewline: 'Missing final newline',
   gatedTools: 'Gated tools',
-  gatedToolsHint: 'Comma-separated tool names the listeners inspect; write and edit are understood by default. Tools whose arguments differ use the object form in the profile patch.',
+  gatedToolsHint:
+    'Comma-separated tool names the listeners inspect; write and edit are understood by default. Tools whose arguments differ use the object form in the profile patch.',
   addFormat: 'Add format',
   remove: 'Remove',
   formatId: 'Format id',
@@ -64,7 +66,8 @@ export const en = {
   formatGateRules: 'Checks',
   parseRule: 'Parse error',
   trailingNewlineRule: 'Final newline',
-  customFormatsHint: 'Each format declares the extensions it claims and the prettier parser to run. Edits apply on the next tool call.',
+  customFormatsHint:
+    'Each format declares the extensions it claims and the prettier parser to run. Edits apply on the next tool call.',
   ruleMdUnclosedFence: 'Unclosed code fence',
   ruleMdHeadingJump: 'Heading level jump',
   ruleMdCrlf: 'CRLF line endings',

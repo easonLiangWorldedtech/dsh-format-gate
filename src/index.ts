@@ -30,4 +30,3 @@ export function apply(ctx: Context, config: AppliedConfig): void {
   ctx.tools.register(buildGateTool(runtime))
   mountToolGate(ctx, runtime)
 }
-

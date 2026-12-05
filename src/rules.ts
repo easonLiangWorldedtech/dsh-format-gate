@@ -110,7 +110,8 @@ export function markdownGate(source: string, options: GateOptions): Finding[] {
     const heading = /^(#{1,6})\s+\S/.exec(line)
     if (heading) {
       const depth = heading[1].length
-      if (lastHeading !== 0 && depth > lastHeading + 1) collector.add('md-heading-jump', `heading depth jumps from ${lastHeading} to ${depth}`, { line: lineNumber })
+      if (lastHeading !== 0 && depth > lastHeading + 1)
+        collector.add('md-heading-jump', `heading depth jumps from ${lastHeading} to ${depth}`, { line: lineNumber })
       lastHeading = depth
       continue
     }
@@ -118,7 +119,11 @@ export function markdownGate(source: string, options: GateOptions): Finding[] {
     if (trailing) {
       const previous = line[line.length - trailing[0].length - 1]
       const hardBreak = trailing[0] === '  ' && previous !== undefined && !/\s/.test(previous)
-      if (!hardBreak) collector.add('md-trailing-whitespace', 'trailing whitespace', { line: lineNumber, column: line.length - trailing[0].length + 1 })
+      if (!hardBreak)
+        collector.add('md-trailing-whitespace', 'trailing whitespace', {
+          line: lineNumber,
+          column: line.length - trailing[0].length + 1,
+        })
     }
   }
   if (fence !== null) collector.add('md-unclosed-fence', 'code fence never closes', { line: fence.line })
@@ -133,7 +138,8 @@ export function markdownGate(source: string, options: GateOptions): Finding[] {
  */
 export function yamlGate(source: string, options: GateOptions): Finding[] {
   const collector = new FindingCollector(options)
-  if (!source.endsWith('\n')) collector.add('yaml-trailing-newline', 'file does not end with a newline', { line: source.split('\n').length })
+  if (!source.endsWith('\n'))
+    collector.add('yaml-trailing-newline', 'file does not end with a newline', { line: source.split('\n').length })
   const document = parseDocument(source, { logLevel: 'silent' })
   if (document.errors.length > 0) {
     for (const error of document.errors) {
@@ -165,7 +171,8 @@ function walkDuplicateKeys(node: unknown, source: string, collector: FindingColl
         const text = String(key.value)
         const offset = key.range?.[0]
         const line = typeof offset === 'number' ? lineOf(source, offset) : undefined
-        if (seen.has(text)) collector.add('yaml-duplicate-key', `duplicate mapping key ${JSON.stringify(text)}`, { line })
+        if (seen.has(text))
+          collector.add('yaml-duplicate-key', `duplicate mapping key ${JSON.stringify(text)}`, { line })
         else seen.add(text)
       }
       walkDuplicateKeys(pair.value, source, collector)
@@ -191,7 +198,11 @@ function scanTabIndents(source: string, collector: FindingCollector): void {
       if (indentation.length > blockIndent) continue
       blockIndent = null
     }
-    if (indentation.includes('\t')) collector.add('yaml-tab-indent', 'tab used for indentation', { line: index + 1, column: indentation.indexOf('\t') + 1 })
+    if (indentation.includes('\t'))
+      collector.add('yaml-tab-indent', 'tab used for indentation', {
+        line: index + 1,
+        column: indentation.indexOf('\t') + 1,
+      })
     if (/^[ \t]*[|>][+-]?[0-9]?\s*(#.*)?$/.test(line)) blockIndent = indentation.length
   }
 }
@@ -205,7 +216,14 @@ function scanTabIndents(source: string, collector: FindingCollector): void {
  * @param plugins - loaded prettier plugins.
  * @returns findings.
  */
-export async function genericGate(source: string, options: GateOptions, parser: string, rules: readonly string[], plugins: readonly unknown[], ids: { parse: string; newline: string } = { parse: 'parse', newline: 'trailing-newline' }): Promise<Finding[]> {
+export async function genericGate(
+  source: string,
+  options: GateOptions,
+  parser: string,
+  rules: readonly string[],
+  plugins: readonly unknown[],
+  ids: { parse: string; newline: string } = { parse: 'parse', newline: 'trailing-newline' },
+): Promise<Finding[]> {
   const collector = new FindingCollector(options)
   if (rules.includes('parse')) {
     try {
@@ -214,7 +232,7 @@ export async function genericGate(source: string, options: GateOptions, parser: 
       collector.add(ids.parse, error instanceof Error ? error.message : String(error))
     }
   }
-  if (rules.includes('trailing-newline') && !source.endsWith('\n')) collector.add(ids.newline, 'file does not end with a newline')
+  if (rules.includes('trailing-newline') && !source.endsWith('\n'))
+    collector.add(ids.newline, 'file does not end with a newline')
   return collector.result().findings
 }
-

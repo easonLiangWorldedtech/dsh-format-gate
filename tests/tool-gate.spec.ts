@@ -62,16 +62,20 @@ describe('pre-execute gate', () => {
     const { listeners } = harness({ gate: { onToolCalls: true } })
     const listener = listeners.get('tools/pre-execute')
     expect(listener).toBeDefined()
-    const decision = await listener!(call('write', 'C:/tmp/a.md', { content: '```ts\n' }), () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    const decision = (await listener!(call('write', 'C:/tmp/a.md', { content: '```ts\n' }), () =>
+      Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
     expect(decision.kind).toBe('deny')
   })
 
   it('asks when configured and allows a clean payload', async () => {
     const { listeners } = harness({ gate: { onToolCalls: true, on: { error: 'ask' } } })
     const listener = listeners.get('tools/pre-execute')!
-    const dirty = await listener(call('write', 'a.md', { content: '```ts\n' })) as PreToolDecision
+    const dirty = (await listener(call('write', 'a.md', { content: '```ts\n' }))) as PreToolDecision
     expect(dirty.kind).toBe('ask')
-    const clean = await listener(call('write', 'a.md', { content: '# ok\n' }), () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    const clean = (await listener(call('write', 'a.md', { content: '# ok\n' }), () =>
+      Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
     expect(clean.kind).toBe('allow')
   })
 
@@ -81,7 +85,7 @@ describe('pre-execute gate', () => {
     writeFileSync(file, '# ok\n')
     const { listeners } = harness({ gate: { onToolCalls: true } })
     const listener = listeners.get('tools/pre-execute')!
-    const decision = await listener(call('edit', file, { old_string: '# ok', new_string: '```' })) as PreToolDecision
+    const decision = (await listener(call('edit', file, { old_string: '# ok', new_string: '```' }))) as PreToolDecision
     expect(decision.kind).toBe('deny')
   })
 
@@ -89,33 +93,95 @@ describe('pre-execute gate', () => {
     const { listeners } = harness({ gate: { onToolCalls: true } })
     const listener = listeners.get('tools/pre-execute')!
     const allow = () => Promise.resolve({ kind: 'allow' } as PreToolDecision)
-    expect((await listener(call('bash', 'a.md', { content: '```' }), allow) as PreToolDecision).kind).toBe('allow')
-    expect((await listener(call('write', 'a.txt', { content: '```' }), allow) as PreToolDecision).kind).toBe('allow')
+    expect(((await listener(call('bash', 'a.md', { content: '```' }), allow)) as PreToolDecision).kind).toBe('allow')
+    expect(((await listener(call('write', 'a.txt', { content: '```' }), allow)) as PreToolDecision).kind).toBe('allow')
   })
 })
 
 describe('gated tool mappings', () => {
   it('gates an MCP-style write_file call', async () => {
-    const { listeners } = harness({ gate: { onToolCalls: true, tools: ['write', 'edit', 'mcp__filesystem__write_file'] } })
+    const { listeners } = harness({
+      gate: { onToolCalls: true, tools: ['write', 'edit', 'mcp__filesystem__write_file'] },
+    })
     const listener = listeners.get('tools/pre-execute')!
-    const execution = { callId: 'c', rootCallId: 'c', name: 'mcp__filesystem__write_file', arguments: { path: 'a.md', content: '```ts\n' }, signal: new AbortController().signal, token: Symbol('t') } as unknown as ToolExecution
-    const decision = await listener(execution, () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    const execution = {
+      callId: 'c',
+      rootCallId: 'c',
+      name: 'mcp__filesystem__write_file',
+      arguments: { path: 'a.md', content: '```ts\n' },
+      signal: new AbortController().signal,
+      token: Symbol('t'),
+    } as unknown as ToolExecution
+    const decision = (await listener(execution, () =>
+      Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
     expect(decision.kind).toBe('deny')
   })
 
   it('gates str_replace_editor create calls', async () => {
     const { listeners } = harness({ gate: { onToolCalls: true, tools: ['write', 'edit', 'str_replace_editor'] } })
     const listener = listeners.get('tools/pre-execute')!
-    const execution = { callId: 'c', rootCallId: 'c', name: 'str_replace_editor', arguments: { command: 'create', path: 'b.md', file_text: '```ts\n' }, signal: new AbortController().signal, token: Symbol('t') } as unknown as ToolExecution
-    const decision = await listener(execution, () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    const execution = {
+      callId: 'c',
+      rootCallId: 'c',
+      name: 'str_replace_editor',
+      arguments: { command: 'create', path: 'b.md', file_text: '```ts\n' },
+      signal: new AbortController().signal,
+      token: Symbol('t'),
+    } as unknown as ToolExecution
+    const decision = (await listener(execution, () =>
+      Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
     expect(decision.kind).toBe('deny')
   })
 
-  it('reads a declared argument mapping', async () => {
-    const { listeners } = harness({ gate: { onToolCalls: true, tools: ['write', { name: 'custom_writer', kind: 'write', path: 'target', content: 'body' }] } })
+  it('gates inline run_code source as TypeScript', async () => {
+    const { listeners } = harness({
+      gate: {
+        onToolCalls: true,
+        tools: ['write', { name: 'run_code', kind: 'virtual', arg: 'code', parser: 'typescript' }],
+      },
+    })
     const listener = listeners.get('tools/pre-execute')!
-    const execution = { callId: 'c', rootCallId: 'c', name: 'custom_writer', arguments: { target: 'c.md', body: '```ts\n' }, signal: new AbortController().signal, token: Symbol('t') } as unknown as ToolExecution
-    const decision = await listener(execution, () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    const allow = () => Promise.resolve({ kind: 'allow' } as PreToolDecision)
+    const broken = {
+      callId: 'c',
+      rootCallId: 'c',
+      name: 'run_code',
+      arguments: { code: 'const m = { a: 1 m }' },
+      signal: new AbortController().signal,
+      token: Symbol('t'),
+    } as unknown as ToolExecution
+    expect(((await listener(broken, allow)) as PreToolDecision).kind).toBe('deny')
+    const clean = {
+      callId: 'c',
+      rootCallId: 'c',
+      name: 'run_code',
+      arguments: { code: 'const m = { a: 1 }\n' },
+      signal: new AbortController().signal,
+      token: Symbol('t'),
+    } as unknown as ToolExecution
+    expect(((await listener(clean, allow)) as PreToolDecision).kind).toBe('allow')
+  })
+  it('reads a declared argument mapping', async () => {
+    const { listeners } = harness({
+      gate: {
+        onToolCalls: true,
+        tools: ['write', { name: 'custom_writer', kind: 'write', path: 'target', content: 'body' }],
+      },
+    })
+    const listener = listeners.get('tools/pre-execute')!
+    const execution = {
+      callId: 'c',
+      rootCallId: 'c',
+      name: 'custom_writer',
+      arguments: { target: 'c.md', body: '```ts\n' },
+      signal: new AbortController().signal,
+      token: Symbol('t'),
+    } as unknown as ToolExecution
+    const decision = (await listener(execution, () =>
+      Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
     expect(decision.kind).toBe('deny')
   })
 })
@@ -126,7 +192,9 @@ describe('post-execute formatter', () => {
     writeFileSync(file, '# Title\n\n* item   \n')
     const { listeners } = harness({ gate: { formatOnWrite: true } })
     const listener = listeners.get('tools/post-execute')!
-    const decision = await listener(call('write', file, { content: '' }), result(), () => Promise.resolve({ kind: 'accept' } as PostToolDecision)) as PostToolDecision
+    const decision = (await listener(call('write', file, { content: '' }), result(), () =>
+      Promise.resolve({ kind: 'accept' } as PostToolDecision),
+    )) as PostToolDecision
     expect(decision.kind).toBe('accept')
     expect(readFileSync(file, 'utf8')).toBe('# Title\n\n- item\n')
     expect(JSON.stringify(decision)).toContain('normalised')
@@ -138,9 +206,10 @@ describe('post-execute formatter', () => {
     writeFileSync(file, '# Title\n\n* item   \n')
     const { listeners } = harness({ gate: { formatOnWrite: true }, format: { enabled: false } })
     const listener = listeners.get('tools/post-execute')!
-    const decision = await listener(call('write', file, { content: '' }), result(), () => Promise.resolve({ kind: 'accept' } as PostToolDecision)) as PostToolDecision
+    const decision = (await listener(call('write', file, { content: '' }), result(), () =>
+      Promise.resolve({ kind: 'accept' } as PostToolDecision),
+    )) as PostToolDecision
     expect(readFileSync(file, 'utf8')).toBe('# Title\n\n* item   \n')
     expect(JSON.stringify(decision)).not.toContain('normalised')
   })
 })
-

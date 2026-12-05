@@ -31,6 +31,8 @@ export interface GateOptions {
 export interface FormatOptions {
   printWidth: number
   tabWidth: number
+  /** Options resolved from the nearest prettier config, applied over the width settings. */
+  overrides?: Record<string, unknown>
 }
 
 /** One format adapter: file matching, gate rules, and an optional formatter. */
@@ -38,7 +40,10 @@ export interface FormatAdapter {
   /** Stable id reported as `language`. */
   id: string
   /** File matching; extensions are lowercase without the dot. */
-  match: { readonly extensions: readonly string[]; readonly globs?: readonly string[] }
+  match: {
+    readonly extensions: readonly string[]
+    readonly globs?: readonly string[]
+  }
   /** Gate the source; the consumer layer appends hidden-character findings. */
   gate(source: string, options: GateOptions): Finding[] | Promise<Finding[]>
   /** Optional formatter; absent means gate-only (no format capability). */
@@ -64,4 +69,3 @@ export interface GateReport {
   summary: { files: number; errors: number; warnings: number }
   files: FileReport[]
 }
-

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { Config, fieldValue, resolveConfig, snapshotConfig, toAppliedConfig } from '../src/config.ts'
 
-interface SchemaNode { meta?: { volatile?: boolean }; dict?: Record<string, SchemaNode> }
+interface SchemaNode {
+  meta?: { volatile?: boolean }
+  dict?: Record<string, SchemaNode>
+}
 
 function field(name: string): SchemaNode {
   const root = Config as unknown as SchemaNode

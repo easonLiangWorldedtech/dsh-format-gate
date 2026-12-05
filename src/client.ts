@@ -60,7 +60,9 @@ interface RecordLike {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
 }
 
 /** Alias kept for the settings readers. */
@@ -79,7 +81,9 @@ function pathsOf(argsRaw: string | undefined): readonly string[] {
 }
 
 function textOf(content: RecordLike['content']): string | null {
-  const parts = (content ?? []).filter(block => block.type === 'text' && typeof block.text === 'string').map(block => block.text ?? '')
+  const parts = (content ?? [])
+    .filter((block) => block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text ?? '')
   return parts.length > 0 ? parts.join(String.fromCharCode(10)) : null
 }
 
@@ -90,9 +94,12 @@ function textOf(content: RecordLike['content']): string | null {
  */
 export function cardView(record: RecordLike): CardView {
   const meta = asRecord(record.meta)
-  const files = Array.isArray(meta?.files) ? meta.files.filter((entry): entry is CardFile => asRecord(entry) !== undefined) : []
+  const files = Array.isArray(meta?.files)
+    ? meta.files.filter((entry): entry is CardFile => asRecord(entry) !== undefined)
+    : []
   const ok = typeof meta?.ok === 'boolean' ? meta.ok : null
-  const pendingPaths = files.length > 0 ? [] : pathsOf(record.phase === 'result' ? record.call?.argsRaw : record.argsRaw)
+  const pendingPaths =
+    files.length > 0 ? [] : pathsOf(record.phase === 'result' ? record.call?.argsRaw : record.argsRaw)
   return { ok, files, pendingPaths, fallbackText: files.length > 0 ? null : textOf(record.content) }
 }
 
@@ -123,29 +130,82 @@ function tr(t: Translate | undefined, key: FormatGateLocaleKey, fallback: string
 }
 
 function chip(label: string, color: string, key: string): ReactElement {
-  return createElement('span', { key, style: { border: '1px solid ' + color, borderRadius: 6, color, fontSize: 11, padding: '0 6px', whiteSpace: 'nowrap' } }, label)
+  return createElement(
+    'span',
+    {
+      key,
+      style: {
+        border: '1px solid ' + color,
+        borderRadius: 6,
+        color,
+        fontSize: 11,
+        padding: '0 6px',
+        whiteSpace: 'nowrap',
+      },
+    },
+    label,
+  )
 }
 
 function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
   const status = file.status ?? 'unknown'
   const color = STATUS_COLORS[status] ?? MUTED
   const marks = [
-    createElement('span', { key: 'path', style: { fontFamily: 'ui-monospace, monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, file.path ?? '(unknown)'),
+    createElement(
+      'span',
+      {
+        key: 'path',
+        style: {
+          fontFamily: 'ui-monospace, monospace',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        },
+      },
+      file.path ?? '(unknown)',
+    ),
     chip(status, color, 'status'),
-    file.formatted === true ? chip(file.changed === true ? tr(t, 'cardFormattedChanged', 'formatted, changed') : tr(t, 'cardFormatted', 'formatted'), MUTED, 'formatting') : null,
-    createElement('span', { key: 'counts', style: { opacity: 0.7 } }, String(file.errors ?? 0) + 'E ' + String(file.warnings ?? 0) + 'W'),
+    file.formatted === true
+      ? chip(
+          file.changed === true
+            ? tr(t, 'cardFormattedChanged', 'formatted, changed')
+            : tr(t, 'cardFormatted', 'formatted'),
+          MUTED,
+          'formatting',
+        )
+      : null,
+    createElement(
+      'span',
+      { key: 'counts', style: { opacity: 0.7 } },
+      String(file.errors ?? 0) + 'E ' + String(file.warnings ?? 0) + 'W',
+    ),
   ]
   return createElement('div', { style: { alignItems: 'center', display: 'flex', gap: 6, flexWrap: 'wrap' } }, marks)
 }
 
 function findingLines(file: CardFile, t: Translate | undefined): ReactElement[] {
   const findings = file.findings ?? []
-  const shown: ReactElement[] = findings.slice(0, 3).map((finding, index) => createElement('div', {
-    key: (finding.rule ?? '?') + ':' + String(finding.line ?? '-') + ':' + String(index),
-    style: { color: finding.severity === 'error' ? DANGER : WARNING, paddingLeft: 10 },
-  }, (finding.rule ?? '?') + (finding.line == null ? '' : ':' + String(finding.line)) + ' - ' + (finding.message ?? '')))
+  const shown: ReactElement[] = findings.slice(0, 3).map((finding, index) =>
+    createElement(
+      'div',
+      {
+        key: (finding.rule ?? '?') + ':' + String(finding.line ?? '-') + ':' + String(index),
+        style: { color: finding.severity === 'error' ? DANGER : WARNING, paddingLeft: 10 },
+      },
+      (finding.rule ?? '?') +
+        (finding.line == null ? '' : ':' + String(finding.line)) +
+        ' - ' +
+        (finding.message ?? ''),
+    ),
+  )
   if (findings.length > 3) {
-    shown.push(createElement('div', { key: 'more', style: { opacity: 0.6, paddingLeft: 10 } }, '+' + String(findings.length - 3) + ' ' + tr(t, 'cardMore', 'more finding(s)')))
+    shown.push(
+      createElement(
+        'div',
+        { key: 'more', style: { opacity: 0.6, paddingLeft: 10 } },
+        '+' + String(findings.length - 3) + ' ' + tr(t, 'cardMore', 'more finding(s)'),
+      ),
+    )
   }
   return shown
 }
@@ -155,29 +215,81 @@ function findingLines(file: CardFile, t: Translate | undefined): ReactElement[] 
  * @param props - the slot owner record for this call.
  * @returns the card element.
  */
-export function FormatGateCard(props: { phase?: string; block?: RecordLike; t?: Translate | undefined }): ReactElement | null {
+export function FormatGateCard(props: {
+  phase?: string
+  block?: RecordLike
+  t?: Translate | undefined
+}): ReactElement | null {
   const block = props.block
   const t = props.t
   if (block === undefined) return null
   const view = cardView({ ...block, phase: block.phase ?? props.phase })
   const errors = view.files.reduce((total, file) => total + (file.errors ?? 0), 0)
   const warnings = view.files.reduce((total, file) => total + (file.warnings ?? 0), 0)
-  const badge = view.ok === null ? tr(t, 'cardRunning', 'running') : view.ok ? tr(t, 'cardOk', 'ok') : tr(t, 'cardBlocked', 'blocked')
-  const header = createElement('div', { style: { alignItems: 'baseline', display: 'flex', gap: 8, marginBottom: view.files.length > 0 ? 6 : 0 } },
+  const badge =
+    view.ok === null
+      ? tr(t, 'cardRunning', 'running')
+      : view.ok
+        ? tr(t, 'cardOk', 'ok')
+        : tr(t, 'cardBlocked', 'blocked')
+  const header = createElement(
+    'div',
+    { style: { alignItems: 'baseline', display: 'flex', gap: 8, marginBottom: view.files.length > 0 ? 6 : 0 } },
     createElement('strong', { key: 'title' }, tr(t, 'cardTitle', 'format gate')),
     createElement('span', { key: 'badge', style: { color: view.ok === false ? DANGER : MUTED } }, badge),
     view.files.length > 0
-      ? createElement('span', { key: 'counts', style: { opacity: 0.7 } }, String(view.files.length) + ' ' + tr(t, 'cardFiles', 'file(s)') + ', ' + String(errors) + ' ' + tr(t, 'cardErrors', 'error(s)') + ', ' + String(warnings) + ' ' + tr(t, 'cardWarnings', 'warning(s)'))
+      ? createElement(
+          'span',
+          { key: 'counts', style: { opacity: 0.7 } },
+          String(view.files.length) +
+            ' ' +
+            tr(t, 'cardFiles', 'file(s)') +
+            ', ' +
+            String(errors) +
+            ' ' +
+            tr(t, 'cardErrors', 'error(s)') +
+            ', ' +
+            String(warnings) +
+            ' ' +
+            tr(t, 'cardWarnings', 'warning(s)'),
+        )
       : null,
   )
-  const pending = view.pendingPaths.length > 0
-    ? createElement('div', { style: { opacity: 0.75, fontFamily: 'ui-monospace, monospace' } }, view.pendingPaths.join(', '))
-    : null
-  const rows = view.files.map(file => createElement('div', { key: file.path ?? file.language, style: { marginTop: 6 } }, fileHeading(file, t), ...findingLines(file, t)))
-  const fallback = view.fallbackText !== null
-    ? createElement('pre', { style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, view.fallbackText)
-    : null
-  return createElement('div', { style: { border: '1px solid var(--dsw-color-border, #d0d7de)', borderRadius: 8, fontSize: 12, padding: '8px 10px' } }, header, pending, ...rows, fallback)
+  const pending =
+    view.pendingPaths.length > 0
+      ? createElement(
+          'div',
+          { style: { opacity: 0.75, fontFamily: 'ui-monospace, monospace' } },
+          view.pendingPaths.join(', '),
+        )
+      : null
+  const rows = view.files.map((file) =>
+    createElement(
+      'div',
+      { key: file.path ?? file.language, style: { marginTop: 6 } },
+      fileHeading(file, t),
+      ...findingLines(file, t),
+    ),
+  )
+  const fallback =
+    view.fallbackText !== null
+      ? createElement('pre', { style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, view.fallbackText)
+      : null
+  return createElement(
+    'div',
+    {
+      style: {
+        border: '1px solid var(--dsw-color-border, #d0d7de)',
+        borderRadius: 8,
+        fontSize: 12,
+        padding: '8px 10px',
+      },
+    },
+    header,
+    pending,
+    ...rows,
+    fallback,
+  )
 }
 
 /** Snapshot shape the settings mirror publishes for one namespace. */
@@ -189,9 +301,7 @@ interface SettingsSnapshot {
 }
 
 /** One path-addressed write. */
-type SettingsOp =
-  | { op: 'set'; path: string[]; value: unknown }
-  | { op: 'unset'; path: string[] }
+type SettingsOp = { op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] }
 
 interface SettingsForm {
   readonly state: SettingsSnapshot
@@ -225,52 +335,85 @@ function summaryLine(form: SettingsForm | undefined): string {
 }
 
 function heading(text: string): ReactElement {
-  return createElement('h5', { style: { fontSize: 12, letterSpacing: 0.4, margin: '10px 0 0', opacity: 0.75, textTransform: 'uppercase' } }, text)
+  return createElement(
+    'h5',
+    { style: { fontSize: 12, letterSpacing: 0.4, margin: '10px 0 0', opacity: 0.75, textTransform: 'uppercase' } },
+    text,
+  )
 }
 
 function fieldRow(label: string, control: ReactElement): ReactElement {
-  return createElement('label', { style: { alignItems: 'center', display: 'grid', gap: 8, gridTemplateColumns: '300px 1fr' } },
+  return createElement(
+    'label',
+    { style: { alignItems: 'center', display: 'grid', gap: 8, gridTemplateColumns: '300px 1fr' } },
     createElement('span', null, label),
     control,
   )
 }
 
 function numberField(label: string, value: unknown, onCommit: (next: number) => void): ReactElement {
-  return fieldRow(label, createElement('input', {
-    type: 'number',
-    defaultValue: typeof value === 'number' ? String(value) : '',
-    onBlur: (event: ChangeEvent<HTMLInputElement>) => {
-      const next = Number(event.currentTarget.value)
-      if (Number.isFinite(next) && next > 0) onCommit(next)
-    },
-    style: { maxWidth: 180 },
-  }))
+  return fieldRow(
+    label,
+    createElement('input', {
+      type: 'number',
+      defaultValue: typeof value === 'number' ? String(value) : '',
+      onBlur: (event: ChangeEvent<HTMLInputElement>) => {
+        const next = Number(event.currentTarget.value)
+        if (Number.isFinite(next) && next > 0) onCommit(next)
+      },
+      style: { maxWidth: 180 },
+    }),
+  )
 }
 
 function checkboxField(label: string, checked: boolean, onCommit: (next: boolean) => void): ReactElement {
-  return fieldRow(label, createElement('input', {
-    type: 'checkbox',
-    checked,
-    onChange: (event: ChangeEvent<HTMLInputElement>) => { onCommit(event.currentTarget.checked) },
-  }))
+  return fieldRow(
+    label,
+    createElement('input', {
+      type: 'checkbox',
+      checked,
+      onChange: (event: ChangeEvent<HTMLInputElement>) => {
+        onCommit(event.currentTarget.checked)
+      },
+    }),
+  )
 }
 
-function selectField(label: string, options: readonly { value: string; label: string }[], value: string, onCommit: (next: string) => void): ReactElement {
-  return fieldRow(label, createElement('select', {
-    value,
-    onChange: (event: ChangeEvent<HTMLSelectElement>) => { onCommit(event.currentTarget.value) },
-    style: { maxWidth: 220 },
-  }, options.map(option => createElement('option', { key: option.value, value: option.value }, option.label))))
+function selectField(
+  label: string,
+  options: readonly { value: string; label: string }[],
+  value: string,
+  onCommit: (next: string) => void,
+): ReactElement {
+  return fieldRow(
+    label,
+    createElement(
+      'select',
+      {
+        value,
+        onChange: (event: ChangeEvent<HTMLSelectElement>) => {
+          onCommit(event.currentTarget.value)
+        },
+        style: { maxWidth: 220 },
+      },
+      options.map((option) => createElement('option', { key: option.value, value: option.value }, option.label)),
+    ),
+  )
 }
 
 function textareaField(label: string, text: string, onCommit: (next: string) => void): ReactElement {
-  return fieldRow(label, createElement('textarea', {
-    defaultValue: text,
-    rows: 6,
-    spellCheck: false,
-    onBlur: (event: ChangeEvent<HTMLTextAreaElement>) => { onCommit(event.currentTarget.value) },
-    style: { fontFamily: 'ui-monospace, monospace', fontSize: 11, width: '100%' },
-  }))
+  return fieldRow(
+    label,
+    createElement('textarea', {
+      defaultValue: text,
+      rows: 6,
+      spellCheck: false,
+      onBlur: (event: ChangeEvent<HTMLTextAreaElement>) => {
+        onCommit(event.currentTarget.value)
+      },
+      style: { fontFamily: 'ui-monospace, monospace', fontSize: 11, width: '100%' },
+    }),
+  )
 }
 
 /**
@@ -280,9 +423,34 @@ function textareaField(label: string, text: string, onCommit: (next: string) => 
  * @returns the card element.
  */
 function cardSection(title: string, children: ReactElement[]): ReactElement {
-  return createElement('section', { style: { border: '1px solid var(--dsw-color-border, #30363d)', borderRadius: 10, display: 'grid', gap: 10, padding: '14px 16px' } },
-    createElement('h4', { style: { alignItems: 'center', display: 'flex', fontSize: 12, gap: 8, letterSpacing: 0.6, margin: 0, textTransform: 'uppercase' } },
-      createElement('span', { key: 'accent', style: { background: 'var(--dsw-color-success, #2e7d32)', borderRadius: 2, height: 14, width: 3 } }),
+  return createElement(
+    'section',
+    {
+      style: {
+        border: '1px solid var(--dsw-color-border, #30363d)',
+        borderRadius: 10,
+        display: 'grid',
+        gap: 10,
+        padding: '14px 16px',
+      },
+    },
+    createElement(
+      'h4',
+      {
+        style: {
+          alignItems: 'center',
+          display: 'flex',
+          fontSize: 12,
+          gap: 8,
+          letterSpacing: 0.6,
+          margin: 0,
+          textTransform: 'uppercase',
+        },
+      },
+      createElement('span', {
+        key: 'accent',
+        style: { background: 'var(--dsw-color-success, #2e7d32)', borderRadius: 2, height: 14, width: 3 },
+      }),
       title,
     ),
     ...children,
@@ -297,12 +465,16 @@ function cardSection(title: string, children: ReactElement[]): ReactElement {
  * @returns the labeled input.
  */
 function labeledInput(label: string, value: string, onCommit: (next: string) => void): ReactElement {
-  return createElement('label', { style: { display: 'grid', gap: 4, fontSize: 11, opacity: 0.9 } },
+  return createElement(
+    'label',
+    { style: { display: 'grid', gap: 4, fontSize: 11, opacity: 0.9 } },
     createElement('span', { style: { opacity: 0.75 } }, label),
     createElement('input', {
       type: 'text',
       defaultValue: value,
-      onBlur: (event: ChangeEvent<HTMLInputElement>) => { onCommit(event.currentTarget.value) },
+      onBlur: (event: ChangeEvent<HTMLInputElement>) => {
+        onCommit(event.currentTarget.value)
+      },
       style: { width: '100%' },
     }),
   )
@@ -315,32 +487,95 @@ function labeledInput(label: string, value: string, onCommit: (next: string) => 
  * @param write - callback replacing the list.
  * @returns the row element.
  */
-function formatRow(item: Record<string, unknown>, index: number, write: (next: unknown[]) => void, items: readonly Record<string, unknown>[], t: Translate | undefined): ReactElement {
-  const extensions = Array.isArray(item.extensions) ? item.extensions.filter((entry): entry is string => typeof entry === 'string') : []
-  const gateRules = Array.isArray(item.gateRules) ? item.gateRules.filter((entry): entry is string => typeof entry === 'string') : []
+function formatRow(
+  item: Record<string, unknown>,
+  index: number,
+  write: (next: unknown[]) => void,
+  items: readonly Record<string, unknown>[],
+  t: Translate | undefined,
+): ReactElement {
+  const extensions = Array.isArray(item.extensions)
+    ? item.extensions.filter((entry): entry is string => typeof entry === 'string')
+    : []
+  const gateRules = Array.isArray(item.gateRules)
+    ? item.gateRules.filter((entry): entry is string => typeof entry === 'string')
+    : []
   const patch = (fields: Record<string, unknown>): void => {
-    write(items.map((entry, position) => position === index ? { ...entry, ...fields } : entry))
+    write(items.map((entry, position) => (position === index ? { ...entry, ...fields } : entry)))
   }
   const toggleRule = (rule: string, on: boolean): void => {
-    patch({ gateRules: on ? [...gateRules, rule] : gateRules.filter(entry => entry !== rule) })
+    patch({ gateRules: on ? [...gateRules, rule] : gateRules.filter((entry) => entry !== rule) })
   }
-  return createElement('div', { key: 'format-' + String(index), style: { border: '1px solid var(--dsw-color-border, #30363d)', borderRadius: 8, display: 'grid', gap: 10, padding: '10px 12px' } },
-    createElement('div', { style: { display: 'grid', gap: 10, gridTemplateColumns: '1fr 1fr 1fr' } },
-      labeledInput(tr(t, 'formatId', 'Format id'), typeof item.id === 'string' ? item.id : '', next => { patch({ id: next }) }),
-      labeledInput(tr(t, 'formatExtensions', 'File extensions'), extensions.join(', '), next => { patch({ extensions: next.split(',').map(part => part.trim()).filter(part => part.length > 0) }) }),
-      labeledInput(tr(t, 'formatParser', 'Parser'), typeof item.parser === 'string' ? item.parser : '', next => { patch({ parser: next }) }),
+  return createElement(
+    'div',
+    {
+      key: 'format-' + String(index),
+      style: {
+        border: '1px solid var(--dsw-color-border, #30363d)',
+        borderRadius: 8,
+        display: 'grid',
+        gap: 10,
+        padding: '10px 12px',
+      },
+    },
+    createElement(
+      'div',
+      { style: { display: 'grid', gap: 10, gridTemplateColumns: '1fr 1fr 1fr' } },
+      labeledInput(tr(t, 'formatId', 'Format id'), typeof item.id === 'string' ? item.id : '', (next) => {
+        patch({ id: next })
+      }),
+      labeledInput(tr(t, 'formatExtensions', 'File extensions'), extensions.join(', '), (next) => {
+        patch({
+          extensions: next
+            .split(',')
+            .map((part) => part.trim())
+            .filter((part) => part.length > 0),
+        })
+      }),
+      labeledInput(tr(t, 'formatParser', 'Parser'), typeof item.parser === 'string' ? item.parser : '', (next) => {
+        patch({ parser: next })
+      }),
     ),
-    createElement('div', { style: { alignItems: 'center', display: 'flex', gap: 16 } },
+    createElement(
+      'div',
+      { style: { alignItems: 'center', display: 'flex', gap: 16 } },
       createElement('span', { key: 'label', style: { opacity: 0.75 } }, tr(t, 'formatGateRules', 'Checks')),
-      createElement('label', { key: 'parse', style: { alignItems: 'center', display: 'flex', gap: 6 } },
-        createElement('input', { type: 'checkbox', checked: gateRules.includes('parse'), onChange: (event: ChangeEvent<HTMLInputElement>) => { toggleRule('parse', event.currentTarget.checked) } }),
+      createElement(
+        'label',
+        { key: 'parse', style: { alignItems: 'center', display: 'flex', gap: 6 } },
+        createElement('input', {
+          type: 'checkbox',
+          checked: gateRules.includes('parse'),
+          onChange: (event: ChangeEvent<HTMLInputElement>) => {
+            toggleRule('parse', event.currentTarget.checked)
+          },
+        }),
         tr(t, 'parseRule', 'Parse error'),
       ),
-      createElement('label', { key: 'newline', style: { alignItems: 'center', display: 'flex', gap: 6 } },
-        createElement('input', { type: 'checkbox', checked: gateRules.includes('trailing-newline'), onChange: (event: ChangeEvent<HTMLInputElement>) => { toggleRule('trailing-newline', event.currentTarget.checked) } }),
+      createElement(
+        'label',
+        { key: 'newline', style: { alignItems: 'center', display: 'flex', gap: 6 } },
+        createElement('input', {
+          type: 'checkbox',
+          checked: gateRules.includes('trailing-newline'),
+          onChange: (event: ChangeEvent<HTMLInputElement>) => {
+            toggleRule('trailing-newline', event.currentTarget.checked)
+          },
+        }),
         tr(t, 'trailingNewlineRule', 'Final newline'),
       ),
-      createElement('button', { key: 'remove', type: 'button', onClick: () => { write(items.filter((_entry, position) => position !== index)) }, style: { marginLeft: 'auto' } }, tr(t, 'remove', 'Remove')),
+      createElement(
+        'button',
+        {
+          key: 'remove',
+          type: 'button',
+          onClick: () => {
+            write(items.filter((_entry, position) => position !== index))
+          },
+          style: { marginLeft: 'auto' },
+        },
+        tr(t, 'remove', 'Remove'),
+      ),
     ),
   )
 }
@@ -361,8 +596,11 @@ function toolNames(tools: unknown): string[] {
  * @returns the merged list.
  */
 function mergeToolNames(text: string, tools: unknown): unknown[] {
-  const names = text.split(',').map(part => part.trim()).filter(part => part.length > 0)
-  const mappings = Array.isArray(tools) ? tools.filter(entry => typeof entry !== 'string') : []
+  const names = text
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0)
+  const mappings = Array.isArray(tools) ? tools.filter((entry) => typeof entry !== 'string') : []
   return [...names, ...mappings]
 }
 
@@ -373,71 +611,200 @@ function mergeToolNames(text: string, tools: unknown): unknown[] {
  * @param t - locale translator.
  * @returns the card list.
  */
-function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp[]) => void, t: Translate | undefined): ReactElement {
+function settingsBody(
+  state: SettingsSnapshot,
+  submit: (ops: readonly SettingsOp[]) => void,
+  t: Translate | undefined,
+): ReactElement {
   const value = asObject(state.value) ?? {}
   const format = asObject(value.format) ?? {}
   const gate = asObject(value.gate) ?? {}
   const on = asObject(gate.on) ?? {}
   const rules = asObject(value.rules) ?? {}
-  const declared = Array.isArray(value.formats) ? value.formats.map(entry => asObject(entry) ?? {}) : []
-  const set = (path: string[], next: unknown): void => { submit([{ op: 'set', path, value: next }]) }
-  const unset = (path: string[]): void => { submit([{ op: 'unset', path }]) }
+  const declared = Array.isArray(value.formats) ? value.formats.map((entry) => asObject(entry) ?? {}) : []
+  const set = (path: string[], next: unknown): void => {
+    submit([{ op: 'set', path, value: next }])
+  }
+  const unset = (path: string[]): void => {
+    submit([{ op: 'unset', path }])
+  }
   const ruleRows: ReactElement[] = []
   for (const group of SETTINGS_GROUPS) {
-    const entries = RULE_CATALOG.filter(entry => entry.group === group)
+    const entries = RULE_CATALOG.filter((entry) => entry.group === group)
     if (entries.length === 0) continue
-    const groupKey: Partial<Record<string, FormatGateLocaleKey>> = { Markdown: 'markdown', YAML: 'yaml', 'JavaScript / TypeScript': 'javascript', JSON: 'json', CSS: 'css', HTML: 'html', 'Hidden characters': 'hidden', 'Custom formats': 'customFormats' }
+    const groupKey: Partial<Record<string, FormatGateLocaleKey>> = {
+      Markdown: 'markdown',
+      YAML: 'yaml',
+      'JavaScript / TypeScript': 'javascript',
+      JSON: 'json',
+      CSS: 'css',
+      HTML: 'html',
+      'Hidden characters': 'hidden',
+      'Custom formats': 'customFormats',
+    }
     ruleRows.push(heading(tr(t, groupKey[group] ?? 'markdown', group)))
     for (const entry of entries) {
       const configured = rules[entry.id]
       const current = typeof configured === 'string' ? configured : 'default'
-      ruleRows.push(selectField(tr(t, RULE_LABELS[entry.id] ?? 'ruleMdCrlf', entry.label), [
-        { value: 'default', label: tr(t, 'defaultValue', 'default') + ' (' + tr(t, entry.default === 'error' ? 'error' : 'warn', entry.default) + ')' },
-        { value: 'off', label: tr(t, 'off', 'off') },
-        { value: 'warn', label: tr(t, 'warn', 'warn') },
-        { value: 'error', label: tr(t, 'error', 'error') },
-      ], current, next => {
-        if (next === 'default') unset(['rules', entry.id])
-        else set(['rules', entry.id], next)
-      }))
+      ruleRows.push(
+        selectField(
+          tr(t, RULE_LABELS[entry.id] ?? 'ruleMdCrlf', entry.label),
+          [
+            {
+              value: 'default',
+              label:
+                tr(t, 'defaultValue', 'default') +
+                ' (' +
+                tr(t, entry.default === 'error' ? 'error' : 'warn', entry.default) +
+                ')',
+            },
+            { value: 'off', label: tr(t, 'off', 'off') },
+            { value: 'warn', label: tr(t, 'warn', 'warn') },
+            { value: 'error', label: tr(t, 'error', 'error') },
+          ],
+          current,
+          (next) => {
+            if (next === 'default') unset(['rules', entry.id])
+            else set(['rules', entry.id], next)
+          },
+        ),
+      )
     }
   }
-  const writeFormats = (next: unknown[]): void => { set(['formats'], next) }
+  const writeFormats = (next: unknown[]): void => {
+    set(['formats'], next)
+  }
   const addFormat = (): void => {
     const suffix = String(declared.length + 1)
-    writeFormats([...declared, { id: 'format' + suffix, extensions: ['format' + suffix], parser: 'format' + suffix, gateRules: ['parse', 'trailing-newline'] }])
+    writeFormats([
+      ...declared,
+      {
+        id: 'format' + suffix,
+        extensions: ['format' + suffix],
+        parser: 'format' + suffix,
+        gateRules: ['parse', 'trailing-newline'],
+      },
+    ])
   }
   const formatRows: ReactElement[] = declared.map((item, index) => formatRow(item, index, writeFormats, declared, t))
-  formatRows.push(createElement('div', { key: 'add', style: { display: 'flex' } },
-    createElement('button', { type: 'button', onClick: addFormat, style: { justifySelf: 'start' } }, '+ ' + tr(t, 'addFormat', 'Add format')),
-  ))
-  return createElement('div', { style: { display: 'grid', gap: 14, fontSize: 12 } },
+  formatRows.push(
+    createElement(
+      'div',
+      { key: 'add', style: { display: 'flex' } },
+      createElement(
+        'button',
+        { type: 'button', onClick: addFormat, style: { justifySelf: 'start' } },
+        '+ ' + tr(t, 'addFormat', 'Add format'),
+      ),
+    ),
+  )
+  return createElement(
+    'div',
+    { style: { display: 'grid', gap: 14, fontSize: 12 } },
     cardSection(tr(t, 'files', 'Files'), [
-      numberField(tr(t, 'largestFile', 'Largest file (bytes)'), value.maxFileBytes, next => { set(['maxFileBytes'], next) }),
+      numberField(tr(t, 'largestFile', 'Largest file (bytes)'), value.maxFileBytes, (next) => {
+        set(['maxFileBytes'], next)
+      }),
     ]),
     cardSection(tr(t, 'formatting', 'Formatting'), [
-      checkboxField(tr(t, 'allowAutoFormat', 'Allow auto-format when the model asks'), format.enabled !== false, next => { set(['format', 'enabled'], next) }),
-      numberField(tr(t, 'printWidth', 'Print width'), format.printWidth, next => { set(['format', 'printWidth'], next) }),
-      numberField(tr(t, 'tabWidth', 'Tab width'), format.tabWidth, next => { set(['format', 'tabWidth'], next) }),
+      checkboxField(
+        tr(t, 'allowAutoFormat', 'Allow auto-format when the model asks'),
+        format.enabled !== false,
+        (next) => {
+          set(['format', 'enabled'], next)
+        },
+      ),
+      numberField(tr(t, 'printWidth', 'Print width'), format.printWidth, (next) => {
+        set(['format', 'printWidth'], next)
+      }),
+      numberField(tr(t, 'tabWidth', 'Tab width'), format.tabWidth, (next) => {
+        set(['format', 'tabWidth'], next)
+      }),
     ]),
     cardSection(tr(t, 'gateGroup', 'Tool-call gate'), [
-      checkboxField(tr(t, 'checkPayloads', 'Check write and edit payloads before they run'), gate.onToolCalls === true, next => { set(['gate', 'onToolCalls'], next) }),
-      labeledInput(tr(t, 'gatedTools', 'Gated tools'), toolNames(gate.tools).join(', '), next => { set(['gate', 'tools'], mergeToolNames(next, gate.tools)) }),
-      createElement('p', { key: 'toolsHint', style: { margin: 0, opacity: 0.7 } }, tr(t, 'gatedToolsHint', 'Comma-separated tool names the listeners inspect; write and edit are understood by default. Tools whose arguments differ use the object form in the profile patch.')),
-      checkboxField(tr(t, 'formatOnWrite', 'Format the file after a successful write or edit'), gate.formatOnWrite === true, next => { set(['gate', 'formatOnWrite'], next) }),
-      selectField(tr(t, 'onError', 'On error findings'), [{ value: 'deny', label: tr(t, 'deny', 'deny the call') }, { value: 'ask', label: tr(t, 'ask', 'ask the user') }], typeof on.error === 'string' ? on.error : 'deny', next => { set(['gate', 'on', 'error'], next) }),
-      selectField(tr(t, 'onWarn', 'On warning findings'), [{ value: 'ignore', label: tr(t, 'ignore', 'ignore') }, { value: 'ask', label: tr(t, 'ask', 'ask the user') }], typeof on.warn === 'string' ? on.warn : 'ignore', next => { set(['gate', 'on', 'warn'], next) }),
+      checkboxField(
+        tr(t, 'checkPayloads', 'Check write and edit payloads before they run'),
+        gate.onToolCalls === true,
+        (next) => {
+          set(['gate', 'onToolCalls'], next)
+        },
+      ),
+      labeledInput(tr(t, 'gatedTools', 'Gated tools'), toolNames(gate.tools).join(', '), (next) => {
+        set(['gate', 'tools'], mergeToolNames(next, gate.tools))
+      }),
+      createElement(
+        'p',
+        { key: 'toolsHint', style: { margin: 0, opacity: 0.7 } },
+        tr(
+          t,
+          'gatedToolsHint',
+          'Comma-separated tool names the listeners inspect; write and edit are understood by default. Tools whose arguments differ use the object form in the profile patch.',
+        ),
+      ),
+      checkboxField(
+        tr(t, 'formatOnWrite', 'Format the file after a successful write or edit'),
+        gate.formatOnWrite === true,
+        (next) => {
+          set(['gate', 'formatOnWrite'], next)
+        },
+      ),
+      selectField(
+        tr(t, 'onError', 'On error findings'),
+        [
+          { value: 'deny', label: tr(t, 'deny', 'deny the call') },
+          { value: 'ask', label: tr(t, 'ask', 'ask the user') },
+        ],
+        typeof on.error === 'string' ? on.error : 'deny',
+        (next) => {
+          set(['gate', 'on', 'error'], next)
+        },
+      ),
+      selectField(
+        tr(t, 'onWarn', 'On warning findings'),
+        [
+          { value: 'ignore', label: tr(t, 'ignore', 'ignore') },
+          { value: 'ask', label: tr(t, 'ask', 'ask the user') },
+        ],
+        typeof on.warn === 'string' ? on.warn : 'ignore',
+        (next) => {
+          set(['gate', 'on', 'warn'], next)
+        },
+      ),
     ]),
     cardSection(tr(t, 'rules', 'Rules'), ruleRows),
     cardSection(tr(t, 'customFormats', 'Custom formats'), [
-      createElement('p', { key: 'hint', style: { margin: 0, opacity: 0.7 } }, tr(t, 'customFormatsHint', 'Each format declares the extensions it claims and the prettier parser to run. Edits apply on the next tool call.')),
+      createElement(
+        'p',
+        { key: 'hint', style: { margin: 0, opacity: 0.7 } },
+        tr(
+          t,
+          'customFormatsHint',
+          'Each format declares the extensions it claims and the prettier parser to run. Edits apply on the next tool call.',
+        ),
+      ),
       ...formatRows,
     ]),
     cardSection(tr(t, 'advanced', 'Advanced: scope overrides (JSON)'), [
-      createElement('p', { key: 'hint', style: { margin: 0, opacity: 0.7 } }, tr(t, 'scopesHint', 'Overrides keyed by agent preset, session mode, or workspace root. Precedence: defaults, then preset, then mode, then workspace.')),
-      textareaField(tr(t, 'scopes', 'Scopes'), JSON.stringify(asObject(value.scopes) ?? { presets: [], modes: [], workspaces: [] }, null, 2), text => {
-        try { set(['scopes'], JSON.parse(text)) } catch { /* invalid JSON stays local until the next valid edit */ }
-      }),
+      createElement(
+        'p',
+        { key: 'hint', style: { margin: 0, opacity: 0.7 } },
+        tr(
+          t,
+          'scopesHint',
+          'Overrides keyed by agent preset, session mode, or workspace root. Precedence: defaults, then preset, then mode, then workspace.',
+        ),
+      ),
+      textareaField(
+        tr(t, 'scopes', 'Scopes'),
+        JSON.stringify(asObject(value.scopes) ?? { presets: [], modes: [], workspaces: [] }, null, 2),
+        (text) => {
+          try {
+            set(['scopes'], JSON.parse(text))
+          } catch {
+            /* invalid JSON stays local until the next valid edit */
+          }
+        },
+      ),
     ]),
   )
 }
@@ -447,17 +814,32 @@ function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp
  * @param props - view mode and the Host-owned form.
  * @returns the summary line or the editable page.
  */
-export function FormatGateSettingsCard(props: { view?: 'summary' | 'page'; form?: SettingsForm | undefined; t?: Translate | undefined }): ReactElement | null {
+export function FormatGateSettingsCard(props: {
+  view?: 'summary' | 'page'
+  form?: SettingsForm | undefined
+  t?: Translate | undefined
+}): ReactElement | null {
   const form = props.form
   const t = props.t
   if (props.view === 'summary') return createElement('span', null, summaryLine(form))
   if (form === undefined) return null
   const state = form.state
-  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'loading', 'Loading configuration...'))
+  if (state.status === 'loading')
+    return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'loading', 'Loading configuration...'))
   if (state.status === 'unavailable' || state.writable === false) {
-    return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'readOnly', 'This profile does not accept configuration writes.'))
+    return createElement(
+      'div',
+      { style: { opacity: 0.7 } },
+      tr(t, 'readOnly', 'This profile does not accept configuration writes.'),
+    )
   }
-  return settingsBody(state, ops => { void form.mutate(ops, state.revision) }, t)
+  return settingsBody(
+    state,
+    (ops) => {
+      void form.mutate(ops, state.revision)
+    },
+    t,
+  )
 }
 
 /**
@@ -470,12 +852,23 @@ export function FormatGateSection(props: SectionProps): ReactElement | null {
   const useConfigForm = props.useConfigForm
   const t = props.t
   if (mutate === undefined || useConfigForm === undefined) return null
-  const state = useConfigForm(snapshot => snapshot)
-  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'loading', 'Loading configuration...'))
+  const state = useConfigForm((snapshot) => snapshot)
+  if (state.status === 'loading')
+    return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'loading', 'Loading configuration...'))
   if (state.status === 'unavailable' || state.writable === false) {
-    return createElement('div', { style: { opacity: 0.7 } }, tr(t, 'readOnly', 'This profile does not accept configuration writes.'))
+    return createElement(
+      'div',
+      { style: { opacity: 0.7 } },
+      tr(t, 'readOnly', 'This profile does not accept configuration writes.'),
+    )
   }
-  return settingsBody(state, ops => { void mutate(ops, state.revision) }, t)
+  return settingsBody(
+    state,
+    (ops) => {
+      void mutate(ops, state.revision)
+    },
+    t,
+  )
 }
 
 /**
@@ -511,18 +904,21 @@ export function apply(ctx: Context): void {
       }
       inner.slots.inject('settings.section', () => {
         console.info('[dsh-format-gate] settings.section declared')
-        return inner.slots.register({
-          name: 'settings.section',
-          id: 'format-gate',
-          order: 30,
-          label: () => t('title'),
-          locale: NS,
-          inject: () => ({
-            mutate: (ops: readonly SettingsOp[], revision?: number) => configForm.mutate(ops, revision),
-            t,
-            hooks: { configForm },
-          }),
-        }, FormatGateSection as unknown as ComponentType<never>)
+        return inner.slots.register(
+          {
+            name: 'settings.section',
+            id: 'format-gate',
+            order: 30,
+            label: () => t('title'),
+            locale: NS,
+            inject: () => ({
+              mutate: (ops: readonly SettingsOp[], revision?: number) => configForm.mutate(ops, revision),
+              t,
+              hooks: { configForm },
+            }),
+          },
+          FormatGateSection as unknown as ComponentType<never>,
+        )
       })
     })
   } catch (error) {

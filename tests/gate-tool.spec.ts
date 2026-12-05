@@ -49,8 +49,11 @@ function build(config = {}) {
   return { runtime, tool: buildGateTool(runtime) }
 }
 
-async function run(tool: ReturnType<typeof build>['tool'], args: { paths: string[]; format?: boolean; rules?: string[] }) {
-  return await tool.execute(args, execution()) as GateReport
+async function run(
+  tool: ReturnType<typeof build>['tool'],
+  args: { paths: string[]; format?: boolean; rules?: string[] },
+) {
+  return (await tool.execute(args, execution())) as GateReport
 }
 
 describe('format_gate', () => {
@@ -75,7 +78,7 @@ describe('format_gate', () => {
     const { tool } = build()
     const report = await run(tool, { paths: [missing, unsupported] })
     expect(report.ok).toBe(false)
-    expect(report.files.map(file => file.status)).toEqual(['missing', 'unsupported-format'])
+    expect(report.files.map((file) => file.status)).toEqual(['missing', 'unsupported-format'])
   })
 
   it('auto-formats a supported file when format is true', async () => {
@@ -97,7 +100,7 @@ describe('format_gate', () => {
     runtime.registry.registerAdapter({ id: 'plain', match: { extensions: ['txt'] }, gate: () => [] })
     const report = await run(tool, { paths: [file], format: true })
     expect(report.files[0].language).toBe('plain')
-    expect(report.files[0].findings.map(finding => finding.rule)).toContain('formatter-unsupported')
+    expect(report.files[0].findings.map((finding) => finding.rule)).toContain('formatter-unsupported')
     expect(report.files[0].formatted).toBe(false)
   })
 
@@ -107,7 +110,7 @@ describe('format_gate', () => {
     writeFileSync(file, 'a: 1\n')
     const { tool } = build({ format: { enabled: false } })
     const report = await run(tool, { paths: [file], format: true })
-    expect(report.files[0].findings.map(finding => finding.rule)).toContain('formatting-disabled')
+    expect(report.files[0].findings.map((finding) => finding.rule)).toContain('formatting-disabled')
   })
 
   it('contains a formatter failure as a finding instead of throwing', async () => {
@@ -116,7 +119,7 @@ describe('format_gate', () => {
     writeFileSync(file, 'a: [1, 2\n')
     const { tool } = build()
     const report = await run(tool, { paths: [file], format: true })
-    expect(report.files[0].findings.map(finding => finding.rule)).toContain('format-failed')
+    expect(report.files[0].findings.map((finding) => finding.rule)).toContain('format-failed')
     expect(report.files[0].formatted).toBe(false)
   })
 
@@ -126,7 +129,7 @@ describe('format_gate', () => {
     writeFileSync(file, '# a\r\n')
     const { tool } = build()
     const all = await run(tool, { paths: [file] })
-    expect(all.files[0].findings.map(finding => finding.rule)).toContain('md-crlf')
+    expect(all.files[0].findings.map((finding) => finding.rule)).toContain('md-crlf')
     const filtered = await run(tool, { paths: [file], rules: ['md-heading-jump'] })
     expect(filtered.files[0].findings).toEqual([])
   })
@@ -136,10 +139,9 @@ describe('format_gate', () => {
     mkdirSync(join(directory, '.git'), { recursive: true })
     const file = join(directory, 'a.md')
     writeFileSync(file, '# a\r\n')
-    const { tool } = build({  scopes: { workspaces: [{ root: directory, config: { rules: { 'md-crlf': 'warn' } } }] } })
+    const { tool } = build({ scopes: { workspaces: [{ root: directory, config: { rules: { 'md-crlf': 'warn' } } }] } })
     const report = await run(tool, { paths: [file] })
-    const finding = report.files[0].findings.find(entry => entry.rule === 'md-crlf')
+    const finding = report.files[0].findings.find((entry) => entry.rule === 'md-crlf')
     expect(finding?.severity).toBe('warn')
   })
 })
-

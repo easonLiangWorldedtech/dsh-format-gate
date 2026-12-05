@@ -4,7 +4,16 @@
 export type CatalogSeverity = 'warn' | 'error'
 
 /** Group a rule belongs to in the settings form. */
-export type CatalogGroup = 'Markdown' | 'YAML' | 'JavaScript / TypeScript' | 'JSON' | 'CSS' | 'HTML' | 'Hidden characters' | 'Custom formats' | 'Report'
+export type CatalogGroup =
+  | 'Markdown'
+  | 'YAML'
+  | 'JavaScript / TypeScript'
+  | 'JSON'
+  | 'CSS'
+  | 'HTML'
+  | 'Hidden characters'
+  | 'Custom formats'
+  | 'Report'
 
 /** One catalog rule as the gate and the settings form read it. */
 export interface RuleCatalogEntry {
@@ -56,8 +65,17 @@ export const RULE_CATALOG: readonly RuleCatalogEntry[] = [
 
 /** Catalog default severity per rule id. */
 export const RULE_DEFAULTS: Record<string, CatalogSeverity> = Object.fromEntries(
-  RULE_CATALOG.map(entry => [entry.id, entry.default]),
+  RULE_CATALOG.map((entry) => [entry.id, entry.default]),
 )
 
 /** Groups the settings form renders, in order. */
-export const SETTINGS_GROUPS: readonly CatalogGroup[] = ['Markdown', 'YAML', 'JavaScript / TypeScript', 'JSON', 'CSS', 'HTML', 'Hidden characters', 'Custom formats']
+export const SETTINGS_GROUPS: readonly CatalogGroup[] = [
+  'Markdown',
+  'YAML',
+  'JavaScript / TypeScript',
+  'JSON',
+  'CSS',
+  'HTML',
+  'Hidden characters',
+  'Custom formats',
+]

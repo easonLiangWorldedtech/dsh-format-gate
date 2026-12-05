@@ -3,8 +3,14 @@
 import { FindingCollector } from './rules.ts'
 import type { Finding, GateOptions } from './types.ts'
 
-const ZERO_WIDTH: readonly (readonly [number, number])[] = [[0x200b, 0x200f], [0x2060, 0x2064]]
-const BIDI: readonly (readonly [number, number])[] = [[0x202a, 0x202e], [0x2066, 0x2069]]
+const ZERO_WIDTH: readonly (readonly [number, number])[] = [
+  [0x200b, 0x200f],
+  [0x2060, 0x2064],
+]
+const BIDI: readonly (readonly [number, number])[] = [
+  [0x202a, 0x202e],
+  [0x2066, 0x2069],
+]
 const NON_BREAKING_SPACES = new Set([0x00a0, 0x2007, 0x202f])
 
 /**
@@ -69,4 +75,3 @@ export function hiddenCharFindings(source: string, options: GateOptions): Findin
   }
   return collector.result().findings
 }
-
