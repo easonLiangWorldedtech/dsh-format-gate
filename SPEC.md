@@ -184,6 +184,8 @@ The tool, the gate, and the post-write formatter run in process: `node:fs` (the 
 | No adapter for the extension | `unsupported-format` status with a warning finding |
 | Adapter has no formatter and `format: true` | `formatter-unsupported` warning; file untouched |
 | `format.enabled: false` and `format: true` | `formatting-disabled` warning; file untouched |
+| Adapter gate throws | `gate-failed` error finding; the call continues |
+| Adapter formatter throws | `format-failed` error finding with the formatter message; file untouched |
 | Rewrite fails | `format-write-failed` error finding; `ok: false` |
 | Post-write rewrite fails | Original tool result kept; notice explains the failed write-back |
 | Duplicate extension claim | Registration throws (`registerAdapter`) or the plugin fails to load (built-in/config) |

@@ -29,6 +29,8 @@ export const RULE_DEFAULTS: Record<string, Severity> = {
   'formatter-unsupported': 'warn',
   'formatting-disabled': 'warn',
   'format-write-failed': 'error',
+  'format-failed': 'error',
+  'gate-failed': 'error',
 }
 
 /**
