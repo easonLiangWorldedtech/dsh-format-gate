@@ -179,12 +179,17 @@ export function apply(ctx: Context): void {
       )
     })
     // The settings panel gets its own page, independent of the plugin-manager row ledger.
-    const forms = (ctx as Context & { get(service: string): unknown }).get('configForms') as { get(ns: string): ConfigFormLike | undefined } | undefined
-    const configForm = forms?.get('format-gate')
-    if (configForm !== undefined) {
-      ctx.slots.inject('settings.section', () => {
+    // The settings service may mount after this plugin, so wait for it instead of failing.
+    ctx.inject(['configForms'], (inner: Context & { configForms: { get(ns: string): ConfigFormLike | undefined } }) => {
+      console.info('[dsh-format-gate] configForms ready')
+      const configForm = inner.configForms.get('format-gate')
+      if (configForm === undefined) {
+        console.warn('[dsh-format-gate] configForms has no format-gate namespace')
+        return
+      }
+      inner.slots.inject('settings.section', () => {
         console.info('[dsh-format-gate] settings.section declared')
-        return ctx.slots.register({
+        return inner.slots.register({
           name: 'settings.section',
           id: 'format-gate',
           order: 30,
@@ -195,7 +200,7 @@ export function apply(ctx: Context): void {
           }),
         }, FormatGateSection as unknown as ComponentType<never>)
       })
-    }
+    })
   } catch (error) {
     console.error('[dsh-format-gate] client apply failed', error)
   }
