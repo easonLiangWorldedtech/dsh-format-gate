@@ -1,6 +1,6 @@
 {
   "name": "dsh-format-gate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DSH bundle plugin that gates and auto-formats Markdown, YAML, and extensible formats, including hidden-character checks.",
   "type": "module",
   "license": "MIT",
@@ -18,10 +18,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-client.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run",
     "gen-spec": "node scripts/gen-spec.mjs",
@@ -45,6 +48,23 @@
     "@types/node": "^25.0.0",
     "typescript": "^7.0.0",
     "vitest": "^5.1.0",
-    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.5"
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.5",
+    "esbuild": "^0.28.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-tool": "0.2.2-rc.5"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/client.d.ts",
+      "default": "./lib/client.js"
+    }
   }
 }

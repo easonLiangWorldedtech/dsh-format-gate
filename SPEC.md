@@ -165,6 +165,12 @@ Only the root fields are validated by the loader schema; scope `config` objects 
 
 The Web settings form derives its fields from this schema, so the same switches are editable live (HMR applies them).
 
+## Web card
+
+The package declares `dsh.client` (`platform: 'web'`) and exports `./client`. The browser half registers a keyed `tool.call.toolview` entry for the `format_gate` wire name, so a Web row replaces the generic fallback.
+
+Card data comes from two places: the call arguments (`paths` before a result exists) and the persisted `presentationMeta`, which carries `ok` plus, per file, `path`, `language`, `status`, `errors`, `warnings`, `formatted`, `changed`, and up to 20 findings (`rule`, `severity`, `line`, `message`). Missing or malformed metadata falls back to the rendered result text. The bundle imports only `react` and Cordis as externals; the shell seeds both.
+
 ## No shell
 
 The tool, the gate, and the post-write formatter run in process: `node:fs` (the tool honors `exec.signal`) plus Prettier and the `yaml` package. No `ctx.shell`, `ctx.subprocess`, or child process is used. Callers do not need a shell to lint or format a file.
