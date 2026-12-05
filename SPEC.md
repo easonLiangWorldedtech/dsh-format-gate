@@ -4,15 +4,15 @@ This document is the contract for the `dsh-format-gate` DSH bundle. The model-fa
 
 ## Identity
 
-| Item | Value |
-| --- | --- |
-| Package | `dsh-format-gate` |
-| Bundle row id | `format-gate` |
-| Plugin name | `format-gate` |
+| Item              | Value                                                                             |
+| ----------------- | --------------------------------------------------------------------------------- |
+| Package           | `dsh-format-gate`                                                                 |
+| Bundle row id     | `format-gate`                                                                     |
+| Plugin name       | `format-gate`                                                                     |
 | Injected services | `tools` (plus optional `workingDirectory`, `agentPresets` read through `ctx.get`) |
-| Provided service | `ctx.formatGate` (`FormatGateRegistry`) |
-| Tool name | `format_gate` (overridable with `toolName`) |
-| Runner | Prettier (formatting) and the `yaml` package (YAML gating) |
+| Provided service  | `ctx.formatGate` (`FormatGateRegistry`)                                           |
+| Tool name         | `format_gate` (overridable with `toolName`)                                       |
+| Runner            | Prettier (formatting) and the `yaml` package (YAML gating)                        |
 
 The plugin registers the service, the tool, and up to two listeners inside one fiber; disposal unwinds all of them.
 
@@ -20,12 +20,12 @@ The plugin registers the service, the tool, and up to two listeners inside one f
 
 Parameters:
 
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `paths` | `string[]` | yes | Files to gate. Relative paths resolve against the session working directory. |
-| `format` | `boolean` | no | Auto-format each file whose adapter has a formatter. Default `false`. |
-| `rules` | `string[]` | no | Restrict findings to these rule ids. |
-| `maxFindingsPerFile` | `number` | no | Findings kept per file. Default `20`. |
+| Parameter            | Type       | Required | Meaning                                                                      |
+| -------------------- | ---------- | -------- | ---------------------------------------------------------------------------- |
+| `paths`              | `string[]` | yes      | Files to gate. Relative paths resolve against the session working directory. |
+| `format`             | `boolean`  | no       | Auto-format each file whose adapter has a formatter. Default `false`.        |
+| `rules`              | `string[]` | no       | Restrict findings to these rule ids.                                         |
+| `maxFindingsPerFile` | `number`   | no       | Findings kept per file. Default `20`.                                        |
 
 Canonical output:
 
@@ -39,7 +39,15 @@ Canonical output:
       "path": "C:\\docs\\a.md",
       "language": "markdown",
       "status": "ok",
-      "findings": [ { "rule": "md-crlf", "severity": "warn", "line": 1, "column": 1, "message": "CRLF line endings" } ],
+      "findings": [
+        {
+          "rule": "md-crlf",
+          "severity": "warn",
+          "line": 1,
+          "column": 1,
+          "message": "CRLF line endings"
+        }
+      ],
       "formatted": false,
       "changed": false
     }
@@ -57,23 +65,23 @@ Missing, unreadable, oversized, and unsupported files become findings and status
 
 ## Gate rule catalog
 
-| Rule | Default | Meaning |
-| --- | --- | --- |
-| `yaml-parse` | error | YAML syntax or evaluation error, with line and column when known. |
-| `yaml-duplicate-key` | error | Duplicate mapping key inside one mapping. |
-| `yaml-tab-indent` | warn | Tab used for indentation outside block-scalar content. |
-| `yaml-trailing-newline` | error | File does not end with a newline. |
-| `md-unclosed-fence` | error | A fenced code block never closes. |
-| `md-heading-jump` | warn | Heading depth increases by more than one. |
-| `md-crlf` | warn | File contains CRLF line endings. |
-| `md-trailing-whitespace` | warn | Trailing spaces or tabs, except a two-space hard break. |
-| `hidden-bom` | warn | Leading U+FEFF byte-order mark. |
-| `hidden-zero-width` | error | U+200B–U+200F, U+2060–U+2064, U+00AD, or a mid-document U+FEFF. |
-| `hidden-bidi` | warn | U+202A–U+202E or U+2066–U+2069 bidi controls. |
-| `hidden-controls` | error | C0/C1 control characters except tab, CR, and LF. |
-| `hidden-nbsp` | warn | U+00A0, U+2007, or U+202F non-breaking spaces. |
-| `parse` | error | Generic adapter: source does not parse with its prettier parser. |
-| `trailing-newline` | error | Generic adapter: file does not end with a newline. |
+| Rule                     | Default | Meaning                                                           |
+| ------------------------ | ------- | ----------------------------------------------------------------- |
+| `yaml-parse`             | error   | YAML syntax or evaluation error, with line and column when known. |
+| `yaml-duplicate-key`     | error   | Duplicate mapping key inside one mapping.                         |
+| `yaml-tab-indent`        | warn    | Tab used for indentation outside block-scalar content.            |
+| `yaml-trailing-newline`  | error   | File does not end with a newline.                                 |
+| `md-unclosed-fence`      | error   | A fenced code block never closes.                                 |
+| `md-heading-jump`        | warn    | Heading depth increases by more than one.                         |
+| `md-crlf`                | warn    | File contains CRLF line endings.                                  |
+| `md-trailing-whitespace` | warn    | Trailing spaces or tabs, except a two-space hard break.           |
+| `hidden-bom`             | warn    | Leading U+FEFF byte-order mark.                                   |
+| `hidden-zero-width`      | error   | U+200B–U+200F, U+2060–U+2064, U+00AD, or a mid-document U+FEFF.   |
+| `hidden-bidi`            | warn    | U+202A–U+202E or U+2066–U+2069 bidi controls.                     |
+| `hidden-controls`        | error   | C0/C1 control characters except tab, CR, and LF.                  |
+| `hidden-nbsp`            | warn    | U+00A0, U+2007, or U+202F non-breaking spaces.                    |
+| `parse`                  | error   | Generic adapter: source does not parse with its prettier parser.  |
+| `trailing-newline`       | error   | Generic adapter: file does not end with a newline.                |
 
 Status rules that can also be configured: `file-missing`, `file-unreadable`, `file-too-large`, `unsupported-format`, `formatter-unsupported`, `formatting-disabled`, `format-write-failed`.
 
@@ -85,16 +93,19 @@ Hidden-character findings carry the codepoint in the message, for example `U+200
 
 ```ts
 interface FormatAdapter {
-  readonly id: string
-  readonly match: { readonly extensions: readonly string[]; readonly globs?: readonly string[] }
-  gate(source: string, options: GateOptions): Finding[] | Promise<Finding[]>
-  format?(source: string, options: FormatOptions): string | Promise<string>
-  readonly prettierPlugin?: { readonly parsers: Record<string, unknown> }
+  readonly id: string;
+  readonly match: {
+    readonly extensions: readonly string[];
+    readonly globs?: readonly string[];
+  };
+  gate(source: string, options: GateOptions): Finding[] | Promise<Finding[]>;
+  format?(source: string, options: FormatOptions): string | Promise<string>;
+  readonly prettierPlugin?: { readonly parsers: Record<string, unknown> };
 }
 ```
 
 - The registry (`ctx.formatGate`) resolves the adapter claiming a path's extension; the longest extension wins and duplicate claims fail at registration.
-- Built-in adapters: `markdown` (`.md`, `.markdown`) and `yaml` (`.yaml`, `.yml`).
+- Built-in adapters: `markdown` (`.md`, `.markdown`), `yaml` (`.yaml`, `.yml`), `javascript` (`.js`, `.mjs`, `.cjs`, `.jsx`, prettier `babel`), and `typescript` (`.ts`, `.mts`, `.cts`, `.tsx`, prettier `typescript`). The script adapters report `js-parse` and `js-trailing-newline`.
 - Config-declared adapters (`formats`): `id`, `extensions`, optional `parser` (defaults to `id`), optional `gateRules` (defaults to `parse` and `trailing-newline`). Their formatter is the named prettier parser.
 - Programmatic adapters: `ctx.formatGate.registerAdapter(adapter)` from another plugin; the returned disposer removes the adapter. A programmatic adapter without `format` is gate-only.
 - Custom prettier parsers load through `format.plugins` (a cordis.yml `!!js(import('prettier-plugin-x'))` expression is supported) or an adapter's `prettierPlugin`.
@@ -126,7 +137,7 @@ The pre-execute decision cannot rewrite arguments (the logged-input contract), s
 Effective config = defaults merged with the preset, mode, and workspace overrides, in that order (later wins):
 
 ```ts
-effectiveConfig = defaults < preset < mode < workspace
+effectiveConfig = defaults < preset < mode < workspace;
 ```
 
 - `preset`: the session's agent preset name from `ctx.agentPresets.presetForSession(session)`; absent service means the preset axis is inert.
@@ -138,26 +149,31 @@ Resolution runs per tool call and per listener decision, so a mode change applie
 ## Configuration
 
 ```yaml
-enabled: true                # master switch; changing it remounts the plugin
-toolName: format_gate        # changing it remounts the plugin
-maxFileBytes: 1048576        # volatile
+enabled: true # master switch; changing it remounts the plugin
+toolName: format_gate # changing it remounts the plugin
+maxFileBytes: 1048576 # volatile
 rules: { <ruleId>: off | warn | error }
 formats:
-  - { id: toml, extensions: [toml], parser: toml, gateRules: [parse, trailing-newline] }
+  - {
+      id: toml,
+      extensions: [toml],
+      parser: toml,
+      gateRules: [parse, trailing-newline],
+    }
 format:
-  enabled: true              # auto-format master switch
+  enabled: true # auto-format master switch
   printWidth: 80
   tabWidth: 2
-  plugins: []                # prettier plugins, usually !!js(import(...))
+  plugins: [] # prettier plugins, usually !!js(import(...))
 gate:
-  onToolCalls: false         # mount the pre-execute gate
-  formatOnWrite: false       # mount the post-write formatter
+  onToolCalls: false # mount the pre-execute gate
+  formatOnWrite: false # mount the post-write formatter
   tools: [write, edit]
   on: { error: deny, warn: ignore }
 scopes:
-  presets:    [ { name: creator, config: { gate: { formatOnWrite: true } } } ]
-  modes:      [ { mode: plan, config: { gate: { onToolCalls: false } } } ]
-  workspaces: [ { root: C:/work/site, config: { rules: { md-crlf: error } } } ]
+  presets: [{ name: creator, config: { gate: { formatOnWrite: true } } }]
+  modes: [{ mode: plan, config: { gate: { onToolCalls: false } } }]
+  workspaces: [{ root: C:/work/site, config: { rules: { md-crlf: error } } }]
 ```
 
 Only the root fields are validated by the loader schema; scope `config` objects are merged field by field, so unknown keys are ignored. A misspelled root field is rejected by the schema.
@@ -180,20 +196,19 @@ The tool, the gate, and the post-write formatter run in process: `node:fs` (the 
 
 ## Failure behavior
 
-| Situation | Result |
-| --- | --- |
-| File missing / unreadable | `missing` / `unreadable` status with an error finding; call continues |
-| File above `maxFileBytes` | `too-large` status with a warning finding; content not read |
-| No adapter for the extension | `unsupported-format` status with a warning finding |
-| Adapter has no formatter and `format: true` | `formatter-unsupported` warning; file untouched |
-| `format.enabled: false` and `format: true` | `formatting-disabled` warning; file untouched |
-| Adapter gate throws | `gate-failed` error finding; the call continues |
-| Adapter formatter throws | `format-failed` error finding with the formatter message; file untouched |
-| Rewrite fails | `format-write-failed` error finding; `ok: false` |
-| Post-write rewrite fails | Original tool result kept; notice explains the failed write-back |
-| Duplicate extension claim | Registration throws (`registerAdapter`) or the plugin fails to load (built-in/config) |
+| Situation                                   | Result                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- |
+| File missing / unreadable                   | `missing` / `unreadable` status with an error finding; call continues                 |
+| File above `maxFileBytes`                   | `too-large` status with a warning finding; content not read                           |
+| No adapter for the extension                | `unsupported-format` status with a warning finding                                    |
+| Adapter has no formatter and `format: true` | `formatter-unsupported` warning; file untouched                                       |
+| `format.enabled: false` and `format: true`  | `formatting-disabled` warning; file untouched                                         |
+| Adapter gate throws                         | `gate-failed` error finding; the call continues                                       |
+| Adapter formatter throws                    | `format-failed` error finding with the formatter message; file untouched              |
+| Rewrite fails                               | `format-write-failed` error finding; `ok: false`                                      |
+| Post-write rewrite fails                    | Original tool result kept; notice explains the failed write-back                      |
+| Duplicate extension claim                   | Registration throws (`registerAdapter`) or the plugin fails to load (built-in/config) |
 
 ## Compatibility
 
 `engines.dsh: ">=0.2.2-0 <0.3.0"`; peers `@deepseek-ai/cordis`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-llm`.
-

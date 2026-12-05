@@ -1,6 +1,39 @@
 /** Built-in Markdown/YAML adapters and config-declared adapters. @module dsh-format-gate/adapters */
 
 import type { FormatSpecConfig } from './config.ts'
+
+/** Rule ids a script adapter reports, so JS/TS findings do not collide with custom formats. */
+const SCRIPT_RULE_IDS = { parse: 'js-parse', newline: 'js-trailing-newline' }
+
+/**
+ * Build an adapter whose gate parses with prettier and reports the script rule ids.
+ * @param id - adapter id reported as `language`.
+ * @param extensions - lowercase extensions without the dot.
+ * @param parser - prettier parser name.
+ * @returns the synthesized adapter.
+ */
+export function scriptAdapter(id: string, extensions: readonly string[], parser: string): FormatAdapter {
+  return {
+    id,
+    match: { extensions },
+    gate: (source, options) => genericGate(source, options, parser, ['parse', 'trailing-newline'], [], SCRIPT_RULE_IDS),
+    format: (source, options) => formatWithPrettier(source, parser, options, []),
+  }
+}
+
+/**
+ * @returns the built-in JavaScript adapter.
+ */
+export function javascriptAdapter(): FormatAdapter {
+  return scriptAdapter('javascript', ['js', 'mjs', 'cjs', 'jsx'], 'babel')
+}
+
+/**
+ * @returns the built-in TypeScript adapter.
+ */
+export function typescriptAdapter(): FormatAdapter {
+  return scriptAdapter('typescript', ['ts', 'mts', 'cts', 'tsx'], 'typescript')
+}
 import { formatWithPrettier } from './format.ts'
 import { genericGate, markdownGate, yamlGate } from './rules.ts'
 import type { FormatAdapter } from './types.ts'
