@@ -128,6 +128,12 @@ export function buildGateTool(runtime: Runtime) {
           warnings: file.findings.filter(finding => finding.severity === 'warn').length,
           formatted: file.formatted,
           changed: file.changed,
+          findings: file.findings.slice(0, 20).map(finding => ({
+            rule: finding.rule,
+            severity: finding.severity,
+            line: finding.line ?? null,
+            message: finding.message,
+          })),
         })),
         ok: report.ok,
       }))(value as GateReport),
