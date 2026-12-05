@@ -3,7 +3,8 @@
 import { resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import { configAdapter, markdownAdapter, yamlAdapter } from './adapters.ts'
-import type { RootConfig } from './config.ts'
+import type { AppliedConfig, RootConfig } from './config.ts'
+import { snapshotConfig } from './config.ts'
 import { createRegistry, type FormatGateRegistry } from './registry.ts'
 import { effectiveConfig, workspaceRootOf, type ScopeInputs } from './scopes.ts'
 
@@ -57,11 +58,12 @@ function optionalService<T>(ctx: Context, name: string): T | undefined {
  * @param config - resolved defaults.
  * @returns the runtime.
  */
-export function createRuntime(ctx: Context, config: RootConfig): Runtime {
+export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
+  const base = snapshotConfig(config)
   const registry = createRegistry()
   registry.registerAdapter(markdownAdapter())
   registry.registerAdapter(yamlAdapter())
-  for (const spec of config.formats) registry.registerAdapter(configAdapter(spec, config.format.plugins))
+  for (const spec of base.formats) registry.registerAdapter(configAdapter(spec, base.format.plugins))
   const modes = new Map<string, 'plan' | 'execute'>()
   ctx.on('session/event', (session, event) => {
     if (event.type !== 'plan/mode') return
@@ -88,8 +90,8 @@ export function createRuntime(ctx: Context, config: RootConfig): Runtime {
     const preset = presetOf(input.agent)
     if (preset !== undefined) inputs.preset = preset
     if (input.path !== undefined) inputs.workspace = workspaceRootOf(resolvePath(input.path, input.agent))
-    return effectiveConfig(config, inputs)
+    return effectiveConfig(snapshotConfig(config), inputs)
   }
-  return { registry, config, configFor, modeOf, presetOf, root, resolvePath }
+  return { registry, config: base, configFor, modeOf, presetOf, root, resolvePath }
 }
 

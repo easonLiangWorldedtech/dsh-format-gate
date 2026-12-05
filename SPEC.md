@@ -138,10 +138,9 @@ Resolution runs per tool call and per listener decision, so a mode change applie
 ## Configuration
 
 ```yaml
-enabled: true                # master switch for the tool, listeners, and registry
-toolName: format_gate
-extensions: [md, markdown, yaml, yml]
-maxFileBytes: 1048576
+enabled: true                # master switch; changing it remounts the plugin
+toolName: format_gate        # changing it remounts the plugin
+maxFileBytes: 1048576        # volatile
 rules: { <ruleId>: off | warn | error }
 formats:
   - { id: toml, extensions: [toml], parser: toml, gateRules: [parse, trailing-newline] }
@@ -163,7 +162,9 @@ scopes:
 
 Only the root fields are validated by the loader schema; scope `config` objects are merged field by field, so unknown keys are ignored. A misspelled root field is rejected by the schema.
 
-The Web settings form derives its fields from this schema, so the same switches are editable live (HMR applies them).
+### Settings form
+
+`maxFileBytes`, `rules`, `format`, `gate`, and `scopes` are declared `.volatile()`, so the Web settings page renders a `format-gate` form for them and every save is read on the next tool call or listener decision without remounting. `enabled`, `toolName`, and `formats` stay mount-time fields: change them in the profile patch (HMR remounts the plugin).
 
 ## Web card
 

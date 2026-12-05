@@ -163,8 +163,7 @@ async function formatCommitted(runtime: Runtime, exec: ToolExecution, result: Re
  * @param runtime - plugin runtime.
  */
 export function mountToolGate(ctx: Context, runtime: Runtime): void {
-  const base = runtime.config
-  if (!base.gate.onToolCalls && !base.gate.formatOnWrite) return
+  // The gate flags are volatile, so the listeners mount once and read them per call.
   ctx.on('tools/pre-execute', (exec, next) => gateCall(runtime, exec, next))
   ctx.on('tools/post-execute', (exec, result, next) => formatCommitted(runtime, exec, result, next))
 }

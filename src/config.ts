@@ -1,4 +1,4 @@
-/** Plugin configuration schema, defaults, and scope merging. @module dsh-format-gate/config */
+/** Plugin configuration schema, defaults, live references, and scope merging. @module dsh-format-gate/config */
 
 import z from '@deepseek-ai/schemastery'
 import type { Severity } from './types.ts'
@@ -8,7 +8,7 @@ export type RuleSeverity = Severity | 'off'
 
 /** One config-declared format. */
 export interface FormatSpecConfig {
-  /** Adapter id, reported as `language`. */
+  /** Adapter id, reported as language. */
   id: string
   /** Claimed extensions, lowercase without the dot. */
   extensions: string[]
@@ -28,7 +28,7 @@ export interface FormatConfig {
 
 /** Gate listener settings. */
 export interface GateConfig {
-  /** Mount the `tools/pre-execute` gate listener. */
+  /** Run the tools/pre-execute gate. */
   onToolCalls: boolean
   /** Run the formatter after a successful write/edit (no agent action). */
   formatOnWrite: boolean
@@ -49,7 +49,6 @@ export interface ScopesConfig {
 export interface RootConfig {
   enabled: boolean
   toolName: string
-  extensions: string[]
   maxFileBytes: number
   rules: Record<string, RuleSeverity>
   formats: FormatSpecConfig[]
@@ -62,7 +61,6 @@ export interface RootConfig {
 export interface PartialConfig {
   enabled?: boolean
   toolName?: string
-  extensions?: string[]
   maxFileBytes?: number
   rules?: Record<string, RuleSeverity>
   formats?: FormatSpecConfig[]
@@ -71,27 +69,59 @@ export interface PartialConfig {
   scopes?: Partial<ScopesConfig>
 }
 
+/** Live reference to one volatile config field. */
+export interface ConfigRef<T> {
+  /**
+   * @returns the current field value.
+   */
+  get(): T
+}
+
+/** A tuning field: the loader supplies a live reference, programmatic mounts supply the value. */
+export type FieldRef<T> = T | ConfigRef<T>
+
+/** Config as the plugin applies it: mount-time fields are values, tuning fields accept either form. */
+export interface AppliedConfig {
+  enabled: boolean
+  toolName: string
+  formats: FormatSpecConfig[]
+  maxFileBytes: FieldRef<number>
+  rules: FieldRef<Record<string, RuleSeverity>>
+  format: FieldRef<FormatConfig>
+  gate: FieldRef<GateConfig>
+  scopes: FieldRef<ScopesConfig>
+}
+
+/**
+ * Read a tuning field whether it arrived as a value or a live reference.
+ * @param field - the field value.
+ * @returns the current value.
+ */
+export function fieldValue<T>(field: FieldRef<T>): T {
+  const candidate = field as { get?: unknown }
+  return typeof candidate.get === 'function' ? (field as ConfigRef<T>).get() : field as T
+}
+
 const severity = z.union([z.const('off'), z.const('warn'), z.const('error')])
 
-/** Loader schema for the plugin config; defaults match {@link DEFAULT_CONFIG}. */
+/** Loader schema for the plugin config; volatile fields feed the Web settings form. */
 export const Config = z.object({
-  enabled: z.boolean().default(true).description('Master switch for the tool, gate listener, and format-on-write listener.'),
-  toolName: z.string().default('format_gate').description('Model-facing tool name.'),
-  extensions: z.array(z.string()).default(['md', 'markdown', 'yaml', 'yml']).description('Extensions the built-in adapters claim.'),
-  maxFileBytes: z.number().default(1048576).description('Largest file the tool inspects.'),
-  rules: z.dict(severity).default({}).description('Severity per rule id; unlisted ids use the catalog default.'),
+  enabled: z.boolean().default(true).description('Master switch. Changing it remounts the plugin.'),
+  toolName: z.string().default('format_gate').description('Model-facing tool name. Changing it remounts the plugin.'),
+  maxFileBytes: z.number().default(1048576).volatile().description('Largest file the tool inspects.'),
+  rules: z.dict(severity).default({}).volatile().description('Severity per rule id; unlisted ids use the catalog default.'),
   formats: z.array(z.object({
     id: z.string().required(),
     extensions: z.array(z.string()).required(),
     parser: z.string(),
     gateRules: z.array(z.union([z.const('parse'), z.const('trailing-newline')])),
-  })).default([]).description('Custom formats formatted by prettier parsers.'),
+  })).default([]).description('Custom formats formatted by prettier parsers. Changing it remounts the plugin.'),
   format: z.object({
     enabled: z.boolean().default(true),
     printWidth: z.number().default(80),
     tabWidth: z.number().default(2),
     plugins: z.array(z.any()).default([]),
-  }).default({}).description('Formatter settings and loaded prettier plugins.'),
+  }).default({}).volatile().description('Formatter settings and loaded prettier plugins.'),
   gate: z.object({
     onToolCalls: z.boolean().default(false),
     formatOnWrite: z.boolean().default(false),
@@ -100,19 +130,18 @@ export const Config = z.object({
       error: z.union([z.const('deny'), z.const('ask')]).default('deny'),
       warn: z.union([z.const('ignore'), z.const('ask')]).default('ignore'),
     }).default({}),
-  }).default({}).description('Tool-call gate and post-write format listeners.'),
+  }).default({}).volatile().description('Tool-call gate and post-write format listeners.'),
   scopes: z.object({
     presets: z.array(z.object({ name: z.string().required(), config: z.any() })).default([]),
     modes: z.array(z.object({ mode: z.union([z.const('plan'), z.const('execute')]).required(), config: z.any() })).default([]),
     workspaces: z.array(z.object({ root: z.string().required(), config: z.any() })).default([]),
-  }).default({}).description('Default config overrides per preset, session mode, and workspace root.'),
+  }).default({}).volatile().description('Default config overrides per preset, session mode, and workspace root.'),
 })
 
 /** Defaults applied when config omits fields. */
 export const DEFAULT_CONFIG: RootConfig = {
   enabled: true,
   toolName: 'format_gate',
-  extensions: ['md', 'markdown', 'yaml', 'yml'],
   maxFileBytes: 1048576,
   rules: {},
   formats: [],
@@ -139,7 +168,6 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
   for (const override of overrides) {
     if (override.enabled !== undefined) result.enabled = override.enabled
     if (override.toolName !== undefined) result.toolName = override.toolName
-    if (override.extensions !== undefined) result.extensions = [...override.extensions]
     if (override.maxFileBytes !== undefined) result.maxFileBytes = override.maxFileBytes
     if (override.rules !== undefined) result.rules = { ...result.rules, ...override.rules }
     if (override.formats !== undefined) result.formats = [...override.formats]
@@ -165,3 +193,38 @@ export function resolveConfig(input: PartialConfig | undefined): RootConfig {
   return mergeConfigs(DEFAULT_CONFIG, [input ?? {}])
 }
 
+/**
+ * Wrap a plain config in live references, for programmatic mounts and tests.
+ * @param root - plain config.
+ * @returns the applied config.
+ */
+export function toAppliedConfig(root: RootConfig): AppliedConfig {
+  return {
+    enabled: root.enabled,
+    toolName: root.toolName,
+    formats: root.formats,
+    maxFileBytes: { get: () => root.maxFileBytes },
+    rules: { get: () => root.rules },
+    format: { get: () => root.format },
+    gate: { get: () => root.gate },
+    scopes: { get: () => root.scopes },
+  }
+}
+
+/**
+ * Read every live field into one plain config snapshot.
+ * @param applied - applied config.
+ * @returns the plain config.
+ */
+export function snapshotConfig(applied: AppliedConfig): RootConfig {
+  return {
+    enabled: applied.enabled,
+    toolName: applied.toolName,
+    maxFileBytes: fieldValue(applied.maxFileBytes),
+    rules: fieldValue(applied.rules),
+    formats: applied.formats,
+    format: fieldValue(applied.format),
+    gate: fieldValue(applied.gate),
+    scopes: fieldValue(applied.scopes),
+  }
+}
