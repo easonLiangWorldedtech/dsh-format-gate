@@ -170,7 +170,9 @@ Only the root fields are validated by the loader schema; scope `config` objects 
 
 The package declares `dsh.client` (`platform: 'web'`) and exports `./client`. The browser half registers a keyed `tool.call.toolview` entry for the `format_gate` wire name, so a Web row replaces the generic fallback.
 
-Card data comes from two places: the call arguments (`paths` before a result exists) and the persisted `presentationMeta`, which carries `ok` plus, per file, `path`, `language`, `status`, `errors`, `warnings`, `formatted`, `changed`, and up to 20 findings (`rule`, `severity`, `line`, `message`). Missing or malformed metadata falls back to the rendered result text. The bundle imports only `react` and Cordis as externals; the shell seeds both.
+Card data comes from two places: the call arguments (`paths` before a result exists) and the persisted `presentationMeta`, which carries `ok` plus, per file, `path`, `language`, `status`, `errors`, `warnings`, `formatted`, `changed`, and up to 20 findings (`rule`, `severity`, `line`, `message`). Missing or malformed metadata falls back to the rendered result text.
+
+The bundle is built as a client-module factory: `window.__ModuleLoader__.load({ id: 'dsh-format-gate', factory: (require) => … })`. The factory runs at materialization, reaches React through the shell-seeded `require`, and exports `name`, `inject`, and `apply`; the build fails when either half of that contract is missing.
 
 ## No shell
 
