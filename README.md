@@ -83,7 +83,7 @@ Precedence: defaults < preset < mode < workspace.
 
 The bundle ships a browser half (`dsh.client`, `./client` export) that replaces the generic tool row with a `format gate` card: pass/fail badge, per-file status chip, error/warning counts, `formatted`/`changed` marks, and the first findings of each file. The card reads the persisted `presentationMeta` (per-file status, counts, and up to 20 findings per file) and falls back to the rendered result text when a call predates the metadata.
 
-Rebuild it with `npm run build`: tsc emits the types, then esbuild bundles `src/client.ts` with React and Cordis left to the shell's module table.
+Rebuild it with `npm run build`: tsc emits the types, then esbuild bundles `src/client.ts` and wraps it in the client-module factory (`window.__ModuleLoader__.load({ id, factory })`); React comes from the shell through `require`. The build fails when the wrapper does not register the package id or the factory does not export `apply`.
 
 ## Development
 
