@@ -26,14 +26,33 @@ export interface FormatConfig {
   plugins: unknown[]
 }
 
+/** How one gated tool carries its target path and the text it would write. */
+export interface GateToolMapping {
+  /** Tool name as the registry reports it. */
+  name: string
+  /** Whether the call writes a whole file or replaces a substring. */
+  kind?: 'write' | 'edit'
+  /** Argument holding the target path; defaults to `file_path`, then `path`. */
+  path?: string
+  /** Argument holding the full text for a write tool. */
+  content?: string
+  /** Argument holding the replaced text for an edit tool. */
+  old?: string
+  /** Argument holding the replacement text for an edit tool. */
+  new?: string
+}
+
+/** One gated tool: its name, or an explicit argument mapping. */
+export type GateToolSpec = string | GateToolMapping
+
 /** Gate listener settings. */
 export interface GateConfig {
   /** Run the tools/pre-execute gate. */
   onToolCalls: boolean
   /** Run the formatter after a successful write/edit (no agent action). */
   formatOnWrite: boolean
-  /** Tool names the listeners inspect. */
-  tools: string[]
+  /** Tools the listeners inspect; `write` and `edit` are understood by default. */
+  tools: GateToolSpec[]
   /** Decisions when findings are present. */
   on: { error: 'deny' | 'ask'; warn: 'ignore' | 'ask' }
 }
@@ -125,7 +144,14 @@ export const Config = z.object({
   gate: z.object({
     onToolCalls: z.boolean().default(false),
     formatOnWrite: z.boolean().default(false),
-    tools: z.array(z.string()).default(['write', 'edit']),
+    tools: z.array(z.union([z.string(), z.object({
+      name: z.string().required(),
+      kind: z.union([z.const('write'), z.const('edit')]),
+      path: z.string(),
+      content: z.string(),
+      old: z.string(),
+      new: z.string(),
+    })])).default(['write', 'edit']),
     on: z.object({
       error: z.union([z.const('deny'), z.const('ask')]).default('deny'),
       warn: z.union([z.const('ignore'), z.const('ask')]).default('ignore'),
@@ -162,7 +188,7 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
     rules: { ...base.rules },
     formats: [...base.formats],
     format: { ...base.format, plugins: [...base.format.plugins] },
-    gate: { ...base.gate, tools: [...base.gate.tools], on: { ...base.gate.on } },
+    gate: { ...base.gate, tools: base.gate.tools.map(entry => typeof entry === 'string' ? entry : { ...entry }), on: { ...base.gate.on } },
     scopes: base.scopes,
   }
   for (const override of overrides) {

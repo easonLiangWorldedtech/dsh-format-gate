@@ -4,6 +4,7 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import type { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
+import type { GateToolMapping, GateToolSpec } from './config.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
 import { applySeverities } from './rules.ts'
 import type { Runtime } from './runtime.ts'
@@ -20,36 +21,67 @@ type Payload =
   | { kind: 'edit'; path: string; oldString: string; newString: string }
 
 /**
- * Read the `file_path` argument of a mutation call.
- * @param exec - the pending call.
- * @returns the path, or undefined.
+ * Resolve the mapping a gated tool declares, including the built-ins.
+ * @param tools - configured gated tools.
+ * @param name - tool name.
+ * @returns the mapping, or undefined when the tool is not gated.
  */
-function filePathOf(exec: ToolExecution): string | undefined {
-  const args = exec.arguments
-  if (typeof args !== 'object' || args === null || Array.isArray(args)) return undefined
-  const value = (args as { [key: string]: unknown }).file_path
-  return typeof value === 'string' ? value : undefined
+function mappingFor(tools: readonly GateToolSpec[], name: string): GateToolMapping | undefined {
+  for (const spec of tools) {
+    if (typeof spec === 'string') {
+      if (spec === name) return { name, kind: name === 'edit' ? 'edit' : 'write' }
+      continue
+    }
+    if (spec.name === name) return spec
+  }
+  return undefined
 }
 
 /**
- * Extract the md/yaml payload a mutation call would write.
+ * Read the first string argument among the candidate names.
+ * @param record - the call arguments.
+ * @param keys - candidate argument names in preference order.
+ * @returns the value, or undefined.
+ */
+function firstString(record: Record<string, unknown>, keys: readonly string[]): string | undefined {
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'string') return value
+  }
+  return undefined
+}
+
+/**
+ * Read the target path the mapping names, falling back to the common argument names.
+ * @param record - the call arguments.
+ * @param mapping - the tool mapping.
+ * @returns the path, or undefined.
+ */
+function targetPathOf(record: Record<string, unknown>, mapping: GateToolMapping): string | undefined {
+  const declared = mapping.path === undefined ? undefined : record[mapping.path]
+  return typeof declared === 'string' ? declared : firstString(record, ['file_path', 'path', 'filePath', 'target_file'])
+}
+
+/**
+ * Extract the text a gated mutation call would write.
  * @param exec - the pending call.
+ * @param mapping - the tool mapping.
  * @returns the payload, or undefined when the call carries none.
  */
-function extractPayload(exec: ToolExecution): Payload | undefined {
+function extractPayload(exec: ToolExecution, mapping: GateToolMapping): Payload | undefined {
   const args = exec.arguments
   if (typeof args !== 'object' || args === null || Array.isArray(args)) return undefined
-  const record = args as { [key: string]: unknown }
-  const filePath = record.file_path
-  if (typeof filePath !== 'string') return undefined
-  if (exec.name === 'write') return typeof record.content === 'string' ? { kind: 'write', path: filePath, source: record.content } : undefined
-  if (exec.name === 'edit') {
-    const oldString = record.old_string
-    const newString = record.new_string
+  const record = args as Record<string, unknown>
+  const filePath = targetPathOf(record, mapping)
+  if (filePath === undefined) return undefined
+  if (mapping.kind === 'edit' || (exec.name === 'str_replace_editor' && record.command === 'str_replace')) {
+    const oldString = mapping.old === undefined ? firstString(record, ['old_string', 'old_str']) : record[mapping.old]
+    const newString = mapping.new === undefined ? firstString(record, ['new_string', 'new_str']) : record[mapping.new]
     if (typeof oldString !== 'string' || typeof newString !== 'string') return undefined
     return { kind: 'edit', path: filePath, oldString, newString }
   }
-  return undefined
+  const content = mapping.content === undefined ? firstString(record, ['content', 'file_text', 'text']) : record[mapping.content]
+  return typeof content === 'string' ? { kind: 'write', path: filePath, source: content } : undefined
 }
 
 /**
@@ -89,14 +121,16 @@ function describeFindings(target: string, findings: readonly Finding[]): string 
  * @returns the decision.
  */
 async function gateCall(runtime: Runtime, exec: ToolExecution, next: () => Promise<PreToolDecision>): Promise<PreToolDecision> {
-  const filePath = filePathOf(exec)
-  if (filePath === undefined) return next()
+  const baseConfig = runtime.configFor({ agent: exec.agent })
+  if (!baseConfig.gate.onToolCalls) return next()
+  const mapping = mappingFor(baseConfig.gate.tools, exec.name)
+  if (mapping === undefined) return next()
+  const payload = extractPayload(exec, mapping)
+  if (payload === undefined) return next()
+  const filePath = payload.path
   const config = runtime.configFor({ agent: exec.agent, path: filePath })
-  if (!config.gate.onToolCalls || !config.gate.tools.includes(exec.name)) return next()
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined) return next()
-  const payload = extractPayload(exec)
-  if (payload === undefined) return next()
   const source = await simulatedSource(payload, runtime.resolvePath(filePath, exec.agent))
   if (source === undefined) return next()
   const options: GateOptions = { severities: config.rules, maxFindings: 20, signal: exec.signal }
@@ -121,11 +155,15 @@ async function gateCall(runtime: Runtime, exec: ToolExecution, next: () => Promi
  * @returns the decision.
  */
 async function formatCommitted(runtime: Runtime, exec: ToolExecution, result: Readonly<ToolExecutionResult>, next: () => Promise<PostToolDecision>): Promise<PostToolDecision> {
-  const filePath = filePathOf(exec)
+  const baseConfig = runtime.configFor({ agent: exec.agent })
+  if (!baseConfig.gate.formatOnWrite || !baseConfig.format.enabled) return next()
+  const mapping = mappingFor(baseConfig.gate.tools, exec.name)
+  if (mapping === undefined || result.isError) return next()
+  const args = exec.arguments
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) return next()
+  const filePath = targetPathOf(args as Record<string, unknown>, mapping)
   if (filePath === undefined) return next()
   const config = runtime.configFor({ agent: exec.agent, path: filePath })
-  if (!config.gate.formatOnWrite || !config.format.enabled) return next()
-  if (!config.gate.tools.includes(exec.name) || result.isError) return next()
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined || adapter.format === undefined) return next()
   const resolved = runtime.resolvePath(filePath, exec.agent)

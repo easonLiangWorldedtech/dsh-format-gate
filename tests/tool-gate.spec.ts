@@ -94,6 +94,31 @@ describe('pre-execute gate', () => {
   })
 })
 
+describe('gated tool mappings', () => {
+  it('gates an MCP-style write_file call', async () => {
+    const { listeners } = harness({ gate: { onToolCalls: true, tools: ['write', 'edit', 'mcp__filesystem__write_file'] } })
+    const listener = listeners.get('tools/pre-execute')!
+    const execution = { callId: 'c', rootCallId: 'c', name: 'mcp__filesystem__write_file', arguments: { path: 'a.md', content: '```ts\n' }, signal: new AbortController().signal, token: Symbol('t') } as unknown as ToolExecution
+    const decision = await listener(execution, () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    expect(decision.kind).toBe('deny')
+  })
+
+  it('gates str_replace_editor create calls', async () => {
+    const { listeners } = harness({ gate: { onToolCalls: true, tools: ['write', 'edit', 'str_replace_editor'] } })
+    const listener = listeners.get('tools/pre-execute')!
+    const execution = { callId: 'c', rootCallId: 'c', name: 'str_replace_editor', arguments: { command: 'create', path: 'b.md', file_text: '```ts\n' }, signal: new AbortController().signal, token: Symbol('t') } as unknown as ToolExecution
+    const decision = await listener(execution, () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    expect(decision.kind).toBe('deny')
+  })
+
+  it('reads a declared argument mapping', async () => {
+    const { listeners } = harness({ gate: { onToolCalls: true, tools: ['write', { name: 'custom_writer', kind: 'write', path: 'target', content: 'body' }] } })
+    const listener = listeners.get('tools/pre-execute')!
+    const execution = { callId: 'c', rootCallId: 'c', name: 'custom_writer', arguments: { target: 'c.md', body: '```ts\n' }, signal: new AbortController().signal, token: Symbol('t') } as unknown as ToolExecution
+    const decision = await listener(execution, () => Promise.resolve({ kind: 'allow' } as PreToolDecision)) as PreToolDecision
+    expect(decision.kind).toBe('deny')
+  })
+})
 describe('post-execute formatter', () => {
   it('formats the committed file and reports the normalisation', async () => {
     const directory = workspace()

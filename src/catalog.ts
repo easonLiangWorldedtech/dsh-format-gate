@@ -4,7 +4,7 @@
 export type CatalogSeverity = 'warn' | 'error'
 
 /** Group a rule belongs to in the settings form. */
-export type CatalogGroup = 'Markdown' | 'YAML' | 'JavaScript / TypeScript' | 'Hidden characters' | 'Custom formats' | 'Report'
+export type CatalogGroup = 'Markdown' | 'YAML' | 'JavaScript / TypeScript' | 'JSON' | 'CSS' | 'HTML' | 'Hidden characters' | 'Custom formats' | 'Report'
 
 /** One catalog rule as the gate and the settings form read it. */
 export interface RuleCatalogEntry {
@@ -30,6 +30,12 @@ export const RULE_CATALOG: readonly RuleCatalogEntry[] = [
   { id: 'yaml-trailing-newline', group: 'YAML', label: 'Missing final newline', default: 'error' },
   { id: 'js-parse', group: 'JavaScript / TypeScript', label: 'Parse error', default: 'error' },
   { id: 'js-trailing-newline', group: 'JavaScript / TypeScript', label: 'Missing final newline', default: 'error' },
+  { id: 'json-parse', group: 'JSON', label: 'Parse error', default: 'error' },
+  { id: 'json-trailing-newline', group: 'JSON', label: 'Missing final newline', default: 'error' },
+  { id: 'css-parse', group: 'CSS', label: 'Parse error', default: 'error' },
+  { id: 'css-trailing-newline', group: 'CSS', label: 'Missing final newline', default: 'error' },
+  { id: 'html-parse', group: 'HTML', label: 'Parse error', default: 'error' },
+  { id: 'html-trailing-newline', group: 'HTML', label: 'Missing final newline', default: 'error' },
   { id: 'hidden-bom', group: 'Hidden characters', label: 'Byte-order mark', default: 'warn' },
   { id: 'hidden-zero-width', group: 'Hidden characters', label: 'Zero-width character', default: 'error' },
   { id: 'hidden-bidi', group: 'Hidden characters', label: 'Bidi control', default: 'warn' },
@@ -54,4 +60,4 @@ export const RULE_DEFAULTS: Record<string, CatalogSeverity> = Object.fromEntries
 )
 
 /** Groups the settings form renders, in order. */
-export const SETTINGS_GROUPS: readonly CatalogGroup[] = ['Markdown', 'YAML', 'JavaScript / TypeScript', 'Hidden characters', 'Custom formats']
+export const SETTINGS_GROUPS: readonly CatalogGroup[] = ['Markdown', 'YAML', 'JavaScript / TypeScript', 'JSON', 'CSS', 'HTML', 'Hidden characters', 'Custom formats']

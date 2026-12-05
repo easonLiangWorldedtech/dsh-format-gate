@@ -346,6 +346,27 @@ function formatRow(item: Record<string, unknown>, index: number, write: (next: u
 }
 
 /**
+ * Read the plain tool names out of the gated-tool list.
+ * @param tools - the configured list.
+ * @returns the string entries.
+ */
+function toolNames(tools: unknown): string[] {
+  return Array.isArray(tools) ? tools.filter((entry): entry is string => typeof entry === 'string') : []
+}
+
+/**
+ * Keep object mappings while replacing the plain tool names.
+ * @param text - comma-separated names from the field.
+ * @param tools - the configured list.
+ * @returns the merged list.
+ */
+function mergeToolNames(text: string, tools: unknown): unknown[] {
+  const names = text.split(',').map(part => part.trim()).filter(part => part.length > 0)
+  const mappings = Array.isArray(tools) ? tools.filter(entry => typeof entry !== 'string') : []
+  return [...names, ...mappings]
+}
+
+/**
  * Render the editable fields for one namespace value.
  * @param state - the current snapshot.
  * @param submit - the write callback.
@@ -365,7 +386,7 @@ function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp
   for (const group of SETTINGS_GROUPS) {
     const entries = RULE_CATALOG.filter(entry => entry.group === group)
     if (entries.length === 0) continue
-    const groupKey: Partial<Record<string, FormatGateLocaleKey>> = { Markdown: 'markdown', YAML: 'yaml', 'JavaScript / TypeScript': 'javascript', 'Hidden characters': 'hidden', 'Custom formats': 'customFormats' }
+    const groupKey: Partial<Record<string, FormatGateLocaleKey>> = { Markdown: 'markdown', YAML: 'yaml', 'JavaScript / TypeScript': 'javascript', JSON: 'json', CSS: 'css', HTML: 'html', 'Hidden characters': 'hidden', 'Custom formats': 'customFormats' }
     ruleRows.push(heading(tr(t, groupKey[group] ?? 'markdown', group)))
     for (const entry of entries) {
       const configured = rules[entry.id]
@@ -401,6 +422,8 @@ function settingsBody(state: SettingsSnapshot, submit: (ops: readonly SettingsOp
     ]),
     cardSection(tr(t, 'gateGroup', 'Tool-call gate'), [
       checkboxField(tr(t, 'checkPayloads', 'Check write and edit payloads before they run'), gate.onToolCalls === true, next => { set(['gate', 'onToolCalls'], next) }),
+      labeledInput(tr(t, 'gatedTools', 'Gated tools'), toolNames(gate.tools).join(', '), next => { set(['gate', 'tools'], mergeToolNames(next, gate.tools)) }),
+      createElement('p', { key: 'toolsHint', style: { margin: 0, opacity: 0.7 } }, tr(t, 'gatedToolsHint', 'Comma-separated tool names the listeners inspect; write and edit are understood by default. Tools whose arguments differ use the object form in the profile patch.')),
       checkboxField(tr(t, 'formatOnWrite', 'Format the file after a successful write or edit'), gate.formatOnWrite === true, next => { set(['gate', 'formatOnWrite'], next) }),
       selectField(tr(t, 'onError', 'On error findings'), [{ value: 'deny', label: tr(t, 'deny', 'deny the call') }, { value: 'ask', label: tr(t, 'ask', 'ask the user') }], typeof on.error === 'string' ? on.error : 'deny', next => { set(['gate', 'on', 'error'], next) }),
       selectField(tr(t, 'onWarn', 'On warning findings'), [{ value: 'ignore', label: tr(t, 'ignore', 'ignore') }, { value: 'ask', label: tr(t, 'ask', 'ask the user') }], typeof on.warn === 'string' ? on.warn : 'ignore', next => { set(['gate', 'on', 'warn'], next) }),

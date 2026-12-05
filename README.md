@@ -6,9 +6,9 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 
 - **`format_gate` tool** — gate files and optionally rewrite them with Prettier in process.
 - **Hidden-character checks** — BOM, zero-width, bidi, control, and non-breaking-space characters.
-- **Tool-call gate** — optionally denies `write`/`edit` calls whose Markdown/YAML payload would fail the rules.
+- **Tool-call gate** — optionally denies `write`/`edit` calls, plus any tool you list in `gate.tools` (MCP `write_file`, `str_replace_editor`, or an explicit argument mapping), whose payload would fail the rules.
 - **Post-write formatting** — optionally formats the committed file after a successful `write`/`edit`, with no agent action.
-- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript (`.js`, `.mjs`, `.cjs`, `.jsx`), and TypeScript (`.ts`, `.mts`, `.cts`, `.tsx`).
+- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript, TypeScript, JSON, JSONC, CSS, SCSS, Less, and HTML.
 - **Configurable toggles** — runtime defaults plus per-preset, per-mode (`plan`/`execute`), and per-workspace overrides.
 
 ## Install

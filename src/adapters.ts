@@ -2,9 +2,6 @@
 
 import type { FormatSpecConfig } from './config.ts'
 
-/** Rule ids a script adapter reports, so JS/TS findings do not collide with custom formats. */
-const SCRIPT_RULE_IDS = { parse: 'js-parse', newline: 'js-trailing-newline' }
-
 /**
  * Build an adapter whose gate parses with prettier and reports the script rule ids.
  * @param id - adapter id reported as `language`.
@@ -13,12 +10,67 @@ const SCRIPT_RULE_IDS = { parse: 'js-parse', newline: 'js-trailing-newline' }
  * @returns the synthesized adapter.
  */
 export function scriptAdapter(id: string, extensions: readonly string[], parser: string): FormatAdapter {
+  return prettierAdapter(id, extensions, parser, 'js')
+}
+
+/**
+ * Build an adapter that parses and formats with a prettier parser under its own rule prefix.
+ * @param id - adapter id reported as `language`.
+ * @param extensions - lowercase extensions without the dot.
+ * @param parser - prettier parser name.
+ * @param prefix - rule id prefix, producing `<prefix>-parse` and `<prefix>-trailing-newline`.
+ * @returns the synthesized adapter.
+ */
+export function prettierAdapter(id: string, extensions: readonly string[], parser: string, prefix: string): FormatAdapter {
+  const ids = { parse: prefix + '-parse', newline: prefix + '-trailing-newline' }
   return {
     id,
     match: { extensions },
-    gate: (source, options) => genericGate(source, options, parser, ['parse', 'trailing-newline'], [], SCRIPT_RULE_IDS),
+    gate: (source, options) => genericGate(source, options, parser, ['parse', 'trailing-newline'], [], ids),
     format: (source, options) => formatWithPrettier(source, parser, options, []),
   }
+}
+
+/**
+ * @returns the built-in JSON adapter.
+ */
+export function jsonAdapter(): FormatAdapter {
+  return prettierAdapter('json', ['json', 'webmanifest'], 'json', 'json')
+}
+
+/**
+ * @returns the built-in JSON-with-comments adapter.
+ */
+export function jsoncAdapter(): FormatAdapter {
+  return prettierAdapter('jsonc', ['jsonc'], 'jsonc', 'json')
+}
+
+/**
+ * @returns the built-in CSS adapter.
+ */
+export function cssAdapter(): FormatAdapter {
+  return prettierAdapter('css', ['css'], 'css', 'css')
+}
+
+/**
+ * @returns the built-in SCSS adapter, which shares the CSS rules.
+ */
+export function scssAdapter(): FormatAdapter {
+  return prettierAdapter('scss', ['scss'], 'scss', 'css')
+}
+
+/**
+ * @returns the built-in Less adapter, which shares the CSS rules.
+ */
+export function lessAdapter(): FormatAdapter {
+  return prettierAdapter('less', ['less'], 'less', 'css')
+}
+
+/**
+ * @returns the built-in HTML adapter.
+ */
+export function htmlAdapter(): FormatAdapter {
+  return prettierAdapter('html', ['html', 'htm'], 'html', 'html')
 }
 
 /**
