@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { cardView, FormatGateCard, FormatGateSettingsCard } from '../src/client.ts'
+import { cardView, FormatGateCard, FormatGateSection, FormatGateSettingsCard } from '../src/client.ts'
 
 const resultRecord = {
   phase: 'result',
@@ -66,5 +66,14 @@ describe('FormatGateCard', () => {
     const summary = renderToStaticMarkup(FormatGateSettingsCard({ view: 'summary', form }))
     expect(summary).toContain('gate on')
     expect(summary).toContain('1 rule override')
+  })
+
+  it('renders the settings-panel section from the bound mirror hook', () => {
+    const snapshot = { status: 'ready', writable: true, revision: 1, value: { maxFileBytes: 4096, rules: {}, format: { enabled: true, printWidth: 90, tabWidth: 2 }, gate: { onToolCalls: false, formatOnWrite: true, on: { error: 'deny', warn: 'ignore' } }, scopes: { presets: [], modes: [], workspaces: [] } } }
+    const useConfigForm = (select: (state: typeof snapshot) => unknown): unknown => select(snapshot)
+    const html = renderToStaticMarkup(FormatGateSection({ mutate: async () => true, useConfigForm: useConfigForm as never }))
+    expect(html).toContain('Max file bytes')
+    expect(html).toContain('gate.formatOnWrite')
+    expect(html).toContain('Scopes (JSON)')
   })
 })

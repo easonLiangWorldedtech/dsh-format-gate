@@ -6,6 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 
 /** Plugin name of the browser half. */
 export const name = 'format-gate-client'
@@ -177,6 +178,24 @@ export function apply(ctx: Context): void {
         FormatGateSettingsCard as unknown as ComponentType<never>,
       )
     })
+    // The settings panel gets its own page, independent of the plugin-manager row ledger.
+    const forms = (ctx as Context & { get(service: string): unknown }).get('configForms') as { get(ns: string): ConfigFormLike | undefined } | undefined
+    const configForm = forms?.get('format-gate')
+    if (configForm !== undefined) {
+      ctx.slots.inject('settings.section', () => {
+        console.info('[dsh-format-gate] settings.section declared')
+        return ctx.slots.register({
+          name: 'settings.section',
+          id: 'format-gate',
+          order: 30,
+          label: () => 'Format gate',
+          inject: () => ({
+            mutate: (ops: readonly SettingsOp[], revision?: number) => configForm.mutate(ops, revision),
+            hooks: { configForm },
+          }),
+        }, FormatGateSection as unknown as ComponentType<never>)
+      })
+    }
   } catch (error) {
     console.error('[dsh-format-gate] client apply failed', error)
   }
@@ -287,6 +306,64 @@ export function FormatGateSettingsCard(props: SettingsCardProps): ReactElement |
   const on = asObject(gate.on) ?? {}
   const submit = (path: string[], next: unknown): void => {
     void form.mutate([{ op: 'set', path, value: next }], state.revision)
+  }
+  const submitJson = (path: string[], text: string): void => {
+    try { submit(path, JSON.parse(text)) } catch { /* invalid JSON stays local until the next valid edit */ }
+  }
+  return createElement('div', { style: { display: 'grid', gap: 8, fontSize: 12 } },
+    numberField('Max file bytes', value.maxFileBytes, next => { submit(['maxFileBytes'], next) }),
+    checkboxField('Allow auto-format (format.enabled)', format.enabled !== false, next => { submit(['format', 'enabled'], next) }),
+    numberField('Print width', format.printWidth, next => { submit(['format', 'printWidth'], next) }),
+    numberField('Tab width', format.tabWidth, next => { submit(['format', 'tabWidth'], next) }),
+    checkboxField('Gate write/edit payloads (gate.onToolCalls)', gate.onToolCalls === true, next => { submit(['gate', 'onToolCalls'], next) }),
+    checkboxField('Format after write/edit (gate.formatOnWrite)', gate.formatOnWrite === true, next => { submit(['gate', 'formatOnWrite'], next) }),
+    selectField('Gate errors', ['deny', 'ask'], typeof on.error === 'string' ? on.error : 'deny', next => { submit(['gate', 'on', 'error'], next) }),
+    selectField('Gate warnings', ['ignore', 'ask'], typeof on.warn === 'string' ? on.warn : 'ignore', next => { submit(['gate', 'on', 'warn'], next) }),
+    textField('Rules (JSON)', JSON.stringify(asObject(value.rules) ?? {}, null, 2), text => { submitJson(['rules'], text) }),
+    textField('Scopes (JSON)', JSON.stringify(asObject(value.scopes) ?? { presets: [], modes: [], workspaces: [] }, null, 2), text => { submitJson(['scopes'], text) }),
+  )
+}
+
+
+/** Snapshot shape the settings mirror publishes for one namespace. */
+interface SettingsSnapshot {
+  readonly status?: string
+  readonly value?: unknown
+  readonly revision?: number
+  readonly writable?: boolean
+}
+
+interface ConfigFormLike {
+  getSnapshot(): SettingsSnapshot
+  subscribe(listener: () => void): () => void
+  mutate(ops: readonly SettingsOp[], expectedRevision?: number): Promise<boolean>
+}
+
+interface SectionProps {
+  readonly mutate?: (ops: readonly SettingsOp[], revision?: number) => Promise<boolean> | undefined
+  readonly useConfigForm?: (<T>(select: (snapshot: SettingsSnapshot) => T) => T) | undefined
+}
+
+/**
+ * The settings-panel section: the same fields the row page renders, bound straight to the settings mirror.
+ * @param props - the Host form callback and the bound snapshot hook.
+ * @returns the section body, or a status line before the mirror answers.
+ */
+export function FormatGateSection(props: SectionProps): ReactElement | null {
+  const mutate = props.mutate
+  const useConfigForm = props.useConfigForm
+  if (mutate === undefined || useConfigForm === undefined) return null
+  const state = useConfigForm(snapshot => snapshot)
+  if (state.status === 'loading') return createElement('div', { style: { opacity: 0.7 } }, 'Loading configuration...')
+  if (state.status === 'unavailable' || state.writable === false) {
+    return createElement('div', { style: { opacity: 0.7 } }, 'This profile does not accept configuration writes.')
+  }
+  const value = asObject(state.value) ?? {}
+  const format = asObject(value.format) ?? {}
+  const gate = asObject(value.gate) ?? {}
+  const on = asObject(gate.on) ?? {}
+  const submit = (path: string[], next: unknown): void => {
+    void mutate([{ op: 'set', path, value: next }], state.revision)
   }
   const submitJson = (path: string[], text: string): void => {
     try { submit(path, JSON.parse(text)) } catch { /* invalid JSON stays local until the next valid edit */ }
