@@ -1,0 +1,67 @@
+/** Shared gate and format vocabulary for the format-gate plugin. @module dsh-format-gate/types */
+
+/** Severity a finding can carry. */
+export type Severity = 'warn' | 'error'
+
+/** One gate finding against a source document. */
+export interface Finding {
+  /** Rule id that produced the finding. */
+  rule: string
+  /** Resolved severity. */
+  severity: Severity
+  /** 1-based source line, when the rule knows it. */
+  line?: number
+  /** 1-based codepoint column within the line, when the rule knows it. */
+  column?: number
+  /** Model-facing explanation. */
+  message: string
+}
+
+/** Per-run gate options. */
+export interface GateOptions {
+  /** Resolved severity per rule id; unlisted ids use the catalog default. */
+  severities: Record<string, Severity | 'off'>
+  /** Maximum findings kept per file. */
+  maxFindings: number
+  /** Cancellation observed by async gates. */
+  signal?: AbortSignal
+}
+
+/** Per-run formatter options. */
+export interface FormatOptions {
+  printWidth: number
+  tabWidth: number
+}
+
+/** One format adapter: file matching, gate rules, and an optional formatter. */
+export interface FormatAdapter {
+  /** Stable id reported as `language`. */
+  id: string
+  /** File matching; extensions are lowercase without the dot. */
+  match: { readonly extensions: readonly string[]; readonly globs?: readonly string[] }
+  /** Gate the source; the consumer layer appends hidden-character findings. */
+  gate(source: string, options: GateOptions): Finding[] | Promise<Finding[]>
+  /** Optional formatter; absent means gate-only (no format capability). */
+  format?(source: string, options: FormatOptions): string | Promise<string>
+  /** Optional custom prettier parsers. */
+  prettierPlugin?: { readonly parsers: Record<string, unknown> }
+}
+
+/** Per-file row of the canonical tool output. */
+export interface FileReport {
+  path: string
+  language: string
+  status: 'ok' | 'missing' | 'unreadable' | 'too-large' | 'unsupported-format'
+  findings: Finding[]
+  formatted: boolean
+  changed: boolean
+}
+
+/** Canonical `format_gate` output. */
+export interface GateReport {
+  ok: boolean
+  truncated: boolean
+  summary: { files: number; errors: number; warnings: number }
+  files: FileReport[]
+}
+

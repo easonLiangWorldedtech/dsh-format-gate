@@ -1,0 +1,213 @@
+/** The model-facing `format_gate` tool. @module dsh-format-gate/gate-tool */
+
+import { rename, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import { hiddenCharFindings } from './hidden-chars.ts'
+import { FindingCollector, applySeverities } from './rules.ts'
+import type { Runtime } from './runtime.ts'
+import type { FileReport, Finding, FormatAdapter, GateOptions, GateReport } from './types.ts'
+
+/**
+ * Gate one source through an adapter and the hidden-character layer.
+ * @param adapter - resolved adapter.
+ * @param source - source text.
+ * @param options - gate options.
+ * @returns findings and whether the cap trimmed them.
+ */
+async function gateSource(adapter: FormatAdapter, source: string, options: GateOptions): Promise<{ findings: Finding[]; truncated: boolean }> {
+  const adapterFindings = await adapter.gate(source, options)
+  const hidden = hiddenCharFindings(source, options)
+  const combined = [...adapterFindings, ...hidden]
+  if (combined.length <= options.maxFindings) return { findings: combined, truncated: false }
+  return { findings: combined.slice(0, options.maxFindings), truncated: true }
+}
+
+/**
+ * Build one status finding under the configured severity.
+ * @param rule - status rule id.
+ * @param message - model-facing explanation.
+ * @param options - gate options.
+ * @returns zero or one finding.
+ */
+function statusFinding(rule: string, message: string, options: GateOptions): Finding[] {
+  const collector = new FindingCollector(options)
+  collector.add(rule, message)
+  return collector.result().findings
+}
+
+/**
+ * Render the canonical report as model-facing prose.
+ * @param value - canonical report.
+ * @returns content blocks.
+ */
+function renderReport(value: GateReport): ContentBlock[] {
+  const lines = [`format-gate: ${value.summary.files} file(s), ${value.summary.errors} error(s), ${value.summary.warnings} warning(s), ok=${value.ok}`]
+  for (const file of value.files) {
+    const flags = [file.formatted ? 'formatted' : undefined, file.changed ? 'changed' : undefined].filter(flag => flag !== undefined)
+    lines.push(`- ${file.path} [${file.language}/${file.status}] ${file.findings.length} finding(s)${flags.length > 0 ? ' (' + flags.join(', ') + ')' : ''}`)
+    for (const finding of file.findings) {
+      const where = finding.line === undefined ? '' : `:${finding.line}${finding.column === undefined ? '' : ':' + finding.column}`
+      lines.push(`  ${finding.severity} ${finding.rule}${where}: ${finding.message}`)
+    }
+  }
+  return [{ type: 'text', text: lines.join('\n') }]
+}
+
+/**
+ * Build the model-facing tool bound to a runtime.
+ * @param runtime - plugin runtime.
+ * @returns the tool definition.
+ */
+export function buildGateTool(runtime: Runtime) {
+  return defineTool({
+    name: runtime.config.toolName,
+    description:
+      'Gate and format files in-process: report rule findings per file and, when format is true, rewrite files with the adapter formatter. '
+      + 'Covers Markdown, YAML, hidden characters, and configured formats. Use this instead of running formatters or linters through a shell.',
+    parameters: {
+      paths: {
+        type: 'array',
+        items: { type: 'string' },
+        required: true,
+        description: 'Files to gate; relative paths resolve against the session working directory.',
+      },
+      format: { type: 'boolean', description: 'Auto-format every file whose adapter has a formatter.' },
+      rules: { type: 'array', items: { type: 'string' }, description: 'Restrict findings to these rule ids.' },
+      maxFindingsPerFile: { type: 'number', description: 'Maximum findings reported per file (default 20).' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          ok: { type: 'boolean' },
+          truncated: { type: 'boolean' },
+          summary: {
+            type: 'object',
+            additionalProperties: false,
+            properties: { files: { type: 'number' }, errors: { type: 'number' }, warnings: { type: 'number' } },
+          },
+          files: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                path: { type: 'string' },
+                language: { type: 'string' },
+                status: { type: 'string' },
+                findings: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                      rule: { type: 'string' },
+                      severity: { type: 'string' },
+                      line: { type: 'number' },
+                      column: { type: 'number' },
+                      message: { type: 'string' },
+                    },
+                  },
+                },
+                formatted: { type: 'boolean' },
+                changed: { type: 'boolean' },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => renderReport(value as GateReport),
+      presentationMeta: (_args, value) => ((report: GateReport) => ({
+        files: report.files.map(file => ({
+          path: file.path,
+          language: file.language,
+          status: file.status,
+          errors: file.findings.filter(finding => finding.severity === 'error').length,
+          warnings: file.findings.filter(finding => finding.severity === 'warn').length,
+          formatted: file.formatted,
+          changed: file.changed,
+        })),
+        ok: report.ok,
+      }))(value as GateReport),
+    },
+    presentCall: (args) => ({ card: 'generic', title: 'format gate', locations: args.paths.map(path => ({ path })) }),
+    async execute(args, exec) {
+      const config = runtime.configFor({ agent: exec.agent, path: args.paths[0] })
+      const maxFindings = Math.max(1, args.maxFindingsPerFile ?? 20)
+      const wanted = args.rules !== undefined && args.rules.length > 0 ? new Set(args.rules) : undefined
+      const files: FileReport[] = []
+      let truncated = false
+      for (const raw of args.paths) {
+        const path = runtime.resolvePath(raw, exec.agent)
+        const options: GateOptions = { severities: config.rules, maxFindings, signal: exec.signal }
+        const findings: Finding[] = []
+        let status: FileReport['status'] = 'ok'
+        let formatted = false
+        let changed = false
+        let source: string | undefined
+        try {
+          const info = await stat(path)
+          if (!info.isFile()) throw Object.assign(new Error('not a regular file'), { code: 'EISDIR' })
+          if (info.size > config.maxFileBytes) {
+            status = 'too-large'
+            findings.push(...statusFinding('file-too-large', `file exceeds ${config.maxFileBytes} bytes`, options))
+          } else {
+            source = await readFile(path, { encoding: 'utf8', signal: exec.signal })
+          }
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException).code
+          if (source === undefined && status === 'ok') {
+            if (code === 'ENOENT') {
+              status = 'missing'
+              findings.push(...statusFinding('file-missing', 'file does not exist', options))
+            } else {
+              status = 'unreadable'
+              findings.push(...statusFinding('file-unreadable', error instanceof Error ? error.message : 'file cannot be read', options))
+            }
+          }
+        }
+        let language = 'unknown'
+        if (source !== undefined) {
+          const adapter = runtime.registry.resolve(path)
+          if (adapter === undefined) {
+            status = 'unsupported-format'
+            findings.push(...statusFinding('unsupported-format', 'no adapter claims this extension', options))
+          } else {
+            language = adapter.id
+            const gated = await gateSource(adapter, source, options)
+            truncated = truncated || gated.truncated
+            findings.push(...gated.findings)
+            if (args.format === true) {
+              if (!config.format.enabled) findings.push(...statusFinding('formatting-disabled', 'formatting is disabled by config', options))
+              else if (adapter.format === undefined) findings.push(...statusFinding('formatter-unsupported', `adapter ${adapter.id} has no formatter`, options))
+              else {
+                const formattedSource = await adapter.format(source, { printWidth: config.format.printWidth, tabWidth: config.format.tabWidth })
+                formatted = true
+                if (formattedSource !== source) {
+                  const temporary = `${path}.format-gate.tmp`
+                  try {
+                    await writeFile(temporary, formattedSource, 'utf8')
+                    await rename(temporary, path)
+                    changed = true
+                  } catch (error) {
+                    await rm(temporary, { force: true })
+                    findings.push(...statusFinding('format-write-failed', error instanceof Error ? error.message : 'format write-back failed', options))
+                  }
+                }
+              }
+            }
+          }
+        }
+        const visible = applySeverities(findings, config.rules).filter(finding => wanted === undefined || wanted.has(finding.rule))
+        if (visible.length >= maxFindings) truncated = true
+        files.push({ path, language, status, findings: visible.slice(0, maxFindings), formatted, changed })
+      }
+      const errors = files.reduce((total, file) => total + file.findings.filter(finding => finding.severity === 'error').length, 0)
+      const warnings = files.reduce((total, file) => total + file.findings.filter(finding => finding.severity === 'warn').length, 0)
+      return { ok: errors === 0, truncated, summary: { files: files.length, errors, warnings }, files }
+    },
+  })
+}
+

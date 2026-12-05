@@ -1,0 +1,4 @@
+# Bundle layer: insert the format-gate plugin row into any profile that lists this bundle.
+- insert:
+    - id: format-gate
+      name: dsh-format-gate

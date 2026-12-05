@@ -1,0 +1,48 @@
+{
+  "name": "dsh-format-gate",
+  "version": "0.1.0",
+  "description": "DSH bundle plugin that gates and auto-formats Markdown, YAML, and extensible formats, including hidden-character checks.",
+  "type": "module",
+  "license": "MIT",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "SPEC.md"
+  ],
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": ">=0.2.2-0 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "gen-spec": "node scripts/gen-spec.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.0 <5.0.0",
+    "@deepseek-ai/dsh-tools": ">=0.2.2-0 <0.3.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-0 <0.3.0"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.19.0",
+    "prettier": "^3.0.0",
+    "yaml": "^2.0.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@types/node": "^25.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.5"
+  }
+}

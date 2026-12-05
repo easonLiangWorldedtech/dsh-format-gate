@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "format_gate",
+  "description": "Gate and format files in-process: report rule findings per file and, when format is true, rewrite files with the adapter formatter. Covers Markdown, YAML, hidden characters, and configured formats. Use this instead of running formatters or linters through a shell.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "paths": {
+        "type": "array",
+        "description": "Files to gate; relative paths resolve against the session working directory.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "format": {
+        "type": "boolean",
+        "description": "Auto-format every file whose adapter has a formatter."
+      },
+      "rules": {
+        "type": "array",
+        "description": "Restrict findings to these rule ids.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "maxFindingsPerFile": {
+        "type": "number",
+        "description": "Maximum findings reported per file (default 20)."
+      }
+    },
+    "required": [
+      "paths"
+    ]
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "truncated": {
+        "type": "boolean"
+      },
+      "summary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "number"
+          },
+          "warnings": {
+            "type": "number"
+          }
+        }
+      },
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "language": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "rule": {
+                    "type": "string"
+                  },
+                  "severity": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "number"
+                  },
+                  "column": {
+                    "type": "number"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "formatted": {
+              "type": "boolean"
+            },
+            "changed": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

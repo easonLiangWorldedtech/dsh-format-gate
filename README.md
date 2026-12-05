@@ -1,0 +1,91 @@
+# dsh-format-gate
+
+A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configured format, including hidden-character checks. The model runs gate and format through the `format_gate` tool; no shell command is needed.
+
+## What it gives you
+
+- **`format_gate` tool** — gate files and optionally rewrite them with Prettier in process.
+- **Hidden-character checks** — BOM, zero-width, bidi, control, and non-breaking-space characters.
+- **Tool-call gate** — optionally denies `write`/`edit` calls whose Markdown/YAML payload would fail the rules.
+- **Post-write formatting** — optionally formats the committed file after a successful `write`/`edit`, with no agent action.
+- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown and YAML.
+- **Configurable toggles** — runtime defaults plus per-preset, per-mode (`plan`/`execute`), and per-workspace overrides.
+
+## Install
+
+```sh
+dsh plugin --profile <name> add <path-to-this-checkout>
+dsh --profile <name> --dump-config   # shows the "# == dsh-format-gate" layer
+```
+
+The bundle inserts the `format-gate` row. It requires the DSH tools service and reads `workingDirectory` / `agentPresets` when present.
+
+## Configure
+
+```yaml
+- id: format-gate
+  config:
+    gate:
+      onToolCalls: true
+      formatOnWrite: true
+      on: { error: deny, warn: ask }
+    rules:
+      md-crlf: error
+      md-trailing-whitespace: off
+```
+
+Full configuration, rule catalog, adapter contract, and scope precedence: [SPEC.md](SPEC.md). The model-facing schema lives in [spec/tool.schema.json](spec/tool.schema.json) and is regenerated with `npm run gen-spec` after a build.
+
+## Custom formats
+
+Config-declared formats reuse Prettier parsers:
+
+```yaml
+- id: format-gate
+  config:
+    formats:
+      - { id: toml, extensions: [toml], parser: toml }
+    format:
+      plugins: [!!js(import('prettier-plugin-toml'))]
+```
+
+Other plugins can register fully custom adapters:
+
+```js
+export function apply(ctx) {
+  ctx.effect(() => ctx.formatGate.registerAdapter({
+    id: 'ini',
+    match: { extensions: ['ini'] },
+    gate: source => source.includes('\u200b') ? [{ rule: 'ini-hidden', severity: 'error', message: 'hidden character' }] : [],
+    // omit format to stay gate-only
+  }))
+}
+```
+
+## Scope defaults
+
+```yaml
+- id: format-gate
+  config:
+    scopes:
+      presets:    [ { name: creator, config: { gate: { formatOnWrite: true } } } ]
+      modes:      [ { mode: plan, config: { gate: { onToolCalls: false } } } ]
+      workspaces: [ { root: C:/work/site, config: { rules: { md-crlf: error } } } ]
+```
+
+Precedence: defaults < preset < mode < workspace.
+
+## Development
+
+```sh
+npm install
+npm run build        # tsc -> lib/
+npm test             # vitest
+npm run typecheck
+npm run gen-spec     # regenerate spec/tool.schema.json (after build)
+```
+
+## License
+
+MIT
+
