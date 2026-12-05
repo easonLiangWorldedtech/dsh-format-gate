@@ -60,9 +60,9 @@ describe('FormatGateCard', () => {
       mutate: async () => true,
     }
     const html = renderToStaticMarkup(FormatGateSettingsCard({ view: 'page', form }))
-    expect(html).toContain('Max file bytes')
-    expect(html).toContain('gate.onToolCalls')
-    expect(html).toContain('Rules (JSON)')
+    expect(html).toContain('Largest file (bytes)')
+    expect(html).toContain('Check write and edit payloads')
+    expect(html).toContain('Advanced: scope overrides (JSON)')
     const summary = renderToStaticMarkup(FormatGateSettingsCard({ view: 'summary', form }))
     expect(summary).toContain('gate on')
     expect(summary).toContain('1 rule override')
@@ -72,8 +72,8 @@ describe('FormatGateCard', () => {
     const snapshot = { status: 'ready', writable: true, revision: 1, value: { maxFileBytes: 4096, rules: {}, format: { enabled: true, printWidth: 90, tabWidth: 2 }, gate: { onToolCalls: false, formatOnWrite: true, on: { error: 'deny', warn: 'ignore' } }, scopes: { presets: [], modes: [], workspaces: [] } } }
     const useConfigForm = (select: (state: typeof snapshot) => unknown): unknown => select(snapshot)
     const html = renderToStaticMarkup(FormatGateSection({ mutate: async () => true, useConfigForm: useConfigForm as never }))
-    expect(html).toContain('Max file bytes')
-    expect(html).toContain('gate.formatOnWrite')
-    expect(html).toContain('Scopes (JSON)')
+    expect(html).toContain('Largest file (bytes)')
+    expect(html).toContain('Format the file after a successful write or edit')
+    expect(html).toContain('Hidden characters')
   })
 })
