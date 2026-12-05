@@ -75,6 +75,10 @@ export function apply(ctx) {
 
 Precedence: defaults < preset < mode < workspace.
 
+## Settings form
+
+`maxFileBytes`, `rules`, `format`, `gate`, and `scopes` are volatile config fields, so the Web settings page shows a `format-gate` form for them and applies a saved value to the next tool call without remounting the plugin. `enabled`, `toolName`, and `formats` are mount-time fields: edit them in the profile patch, and HMR remounts the plugin.
+
 ## Web card
 
 The bundle ships a browser half (`dsh.client`, `./client` export) that replaces the generic tool row with a `format gate` card: pass/fail badge, per-file status chip, error/warning counts, `formatted`/`changed` marks, and the first findings of each file. The card reads the persisted `presentationMeta` (per-file status, counts, and up to 20 findings per file) and falls back to the rendered result text when a call predates the metadata.
