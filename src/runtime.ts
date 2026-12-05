@@ -1,0 +1,95 @@
+/** Per-fiber runtime: adapter registry, mode tracking, and effective config. @module dsh-format-gate/runtime */
+
+import { resolve } from 'node:path'
+import type { Context } from '@deepseek-ai/cordis'
+import { configAdapter, markdownAdapter, yamlAdapter } from './adapters.ts'
+import type { RootConfig } from './config.ts'
+import { createRegistry, type FormatGateRegistry } from './registry.ts'
+import { effectiveConfig, workspaceRootOf, type ScopeInputs } from './scopes.ts'
+
+/** Structural view of a live Agent; the plugin avoids depending on the agent package. */
+export interface AgentLike {
+  readonly session?: { readonly id: unknown }
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    'session/event'(session: { readonly id: unknown }, event: { readonly type: string; readonly data?: { readonly active?: boolean } }): void
+  }
+  interface Context {
+    formatGate: FormatGateRegistry
+  }
+}
+
+/** Services and derived state shared by the tool and the tool-call listeners. */
+export interface Runtime {
+  readonly registry: FormatGateRegistry
+  readonly config: RootConfig
+  configFor(input: { agent?: AgentLike; path?: string }): RootConfig
+  modeOf(agent?: AgentLike): 'plan' | 'execute'
+  presetOf(agent?: AgentLike): string | undefined
+  root(agent?: AgentLike): string
+  resolvePath(raw: string, agent?: AgentLike): string
+}
+
+interface WorkingDirectoryLike {
+  get(session: unknown): string
+}
+
+interface AgentPresetsLike {
+  presetForSession?(session: unknown): string | null
+}
+
+/**
+ * Read an optional service without declaring an injection.
+ * @param ctx - plugin context.
+ * @param name - service name.
+ * @returns the service value, or undefined.
+ */
+function optionalService<T>(ctx: Context, name: string): T | undefined {
+  const store = ctx as Context & { get(service: string): unknown }
+  return store.get(name) as T | undefined
+}
+
+/**
+ * Create the runtime shared by the tool and the tool-call listeners.
+ * @param ctx - plugin context.
+ * @param config - resolved defaults.
+ * @returns the runtime.
+ */
+export function createRuntime(ctx: Context, config: RootConfig): Runtime {
+  const registry = createRegistry()
+  registry.registerAdapter(markdownAdapter())
+  registry.registerAdapter(yamlAdapter())
+  for (const spec of config.formats) registry.registerAdapter(configAdapter(spec, config.format.plugins))
+  const modes = new Map<string, 'plan' | 'execute'>()
+  ctx.on('session/event', (session, event) => {
+    if (event.type !== 'plan/mode') return
+    modes.set(String(session.id), event.data?.active === true ? 'plan' : 'execute')
+  })
+  const root = (agent?: AgentLike): string => {
+    const session = agent?.session
+    const service = optionalService<WorkingDirectoryLike>(ctx, 'workingDirectory')
+    return session === undefined || service === undefined ? process.cwd() : service.get(session)
+  }
+  const modeOf = (agent?: AgentLike): 'plan' | 'execute' => {
+    const session = agent?.session
+    return session === undefined ? 'execute' : modes.get(String(session.id)) ?? 'execute'
+  }
+  const presetOf = (agent?: AgentLike): string | undefined => {
+    const session = agent?.session
+    const service = optionalService<AgentPresetsLike>(ctx, 'agentPresets')
+    if (session === undefined || service?.presetForSession === undefined) return undefined
+    return service.presetForSession(session) ?? undefined
+  }
+  const resolvePath = (raw: string, agent?: AgentLike): string => resolve(root(agent), raw)
+  const configFor = (input: { agent?: AgentLike; path?: string }): RootConfig => {
+    const inputs: ScopeInputs = { mode: modeOf(input.agent) }
+    const preset = presetOf(input.agent)
+    if (preset !== undefined) inputs.preset = preset
+    if (input.path !== undefined) inputs.workspace = workspaceRootOf(resolvePath(input.path, input.agent))
+    return effectiveConfig(config, inputs)
+  }
+  return { registry, config, configFor, modeOf, presetOf, root, resolvePath }
+}
+
