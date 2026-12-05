@@ -182,16 +182,27 @@ export function buildGateTool(runtime: Runtime) {
             findings.push(...statusFinding('unsupported-format', 'no adapter claims this extension', options))
           } else {
             language = adapter.id
-            const gated = await gateSource(adapter, source, options)
-            truncated = truncated || gated.truncated
-            findings.push(...gated.findings)
+            try {
+              const gated = await gateSource(adapter, source, options)
+              truncated = truncated || gated.truncated
+              findings.push(...gated.findings)
+            } catch (error) {
+              findings.push(...statusFinding('gate-failed', error instanceof Error ? error.message : 'adapter gate failed', options))
+            }
             if (args.format === true) {
               if (!config.format.enabled) findings.push(...statusFinding('formatting-disabled', 'formatting is disabled by config', options))
               else if (adapter.format === undefined) findings.push(...statusFinding('formatter-unsupported', `adapter ${adapter.id} has no formatter`, options))
               else {
-                const formattedSource = await adapter.format(source, { printWidth: config.format.printWidth, tabWidth: config.format.tabWidth })
-                formatted = true
-                if (formattedSource !== source) {
+                let formattedSource: string | undefined
+                try {
+                  formattedSource = await adapter.format(source, { printWidth: config.format.printWidth, tabWidth: config.format.tabWidth })
+                } catch (error) {
+                  findings.push(...statusFinding('format-failed', error instanceof Error ? error.message : 'adapter formatter failed', options))
+                }
+                if (formattedSource === undefined) {
+                  // The formatter rejected the source; the finding above carries its reason.
+                } else if (formattedSource !== source) {
+                  formatted = true
                   const temporary = `${path}.format-gate.tmp`
                   try {
                     await writeFile(temporary, formattedSource, 'utf8')
@@ -201,6 +212,8 @@ export function buildGateTool(runtime: Runtime) {
                     await rm(temporary, { force: true })
                     findings.push(...statusFinding('format-write-failed', error instanceof Error ? error.message : 'format write-back failed', options))
                   }
+                } else {
+                  formatted = true
                 }
               }
             }

@@ -110,6 +110,16 @@ describe('format_gate', () => {
     expect(report.files[0].findings.map(finding => finding.rule)).toContain('formatting-disabled')
   })
 
+  it('contains a formatter failure as a finding instead of throwing', async () => {
+    const directory = workspace()
+    const file = join(directory, 'broken.yaml')
+    writeFileSync(file, 'a: [1, 2\n')
+    const { tool } = build()
+    const report = await run(tool, { paths: [file], format: true })
+    expect(report.files[0].findings.map(finding => finding.rule)).toContain('format-failed')
+    expect(report.files[0].formatted).toBe(false)
+  })
+
   it('filters findings to requested rules', async () => {
     const directory = workspace()
     const file = join(directory, 'a.md')
