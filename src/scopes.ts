@@ -23,9 +23,10 @@ export interface ScopeInputs {
  */
 export function effectiveConfig(base: RootConfig, inputs: ScopeInputs): RootConfig {
   const overrides: PartialConfig[] = []
-  const preset = inputs.preset === undefined ? undefined : base.scopes.presets.find(entry => entry.name === inputs.preset)
+  const preset =
+    inputs.preset === undefined ? undefined : base.scopes.presets.find((entry) => entry.name === inputs.preset)
   if (preset?.config !== undefined) overrides.push(preset.config)
-  const mode = base.scopes.modes.find(entry => entry.mode === inputs.mode)
+  const mode = base.scopes.modes.find((entry) => entry.mode === inputs.mode)
   if (mode?.config !== undefined) overrides.push(mode.config)
   if (inputs.workspace !== undefined) {
     const workspace = longestPrefix(base.scopes.workspaces, normalize(inputs.workspace))
@@ -40,7 +41,10 @@ export function effectiveConfig(base: RootConfig, inputs: ScopeInputs): RootConf
  * @param target - normalized absolute path.
  * @returns the matching entry, or undefined.
  */
-function longestPrefix(entries: readonly { root: string; config?: PartialConfig }[], target: string): { root: string; config?: PartialConfig } | undefined {
+function longestPrefix(
+  entries: readonly { root: string; config?: PartialConfig }[],
+  target: string,
+): { root: string; config?: PartialConfig } | undefined {
   let best: { root: string; config?: PartialConfig } | undefined
   let bestLength = -1
   for (const entry of entries) {
@@ -69,4 +73,3 @@ export function workspaceRootOf(target: string): string {
     current = parent
   }
 }
-

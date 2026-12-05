@@ -93,14 +93,14 @@ Hidden-character findings carry the codepoint in the message, for example `U+200
 
 ```ts
 interface FormatAdapter {
-  readonly id: string;
+  readonly id: string
   readonly match: {
-    readonly extensions: readonly string[];
-    readonly globs?: readonly string[];
-  };
-  gate(source: string, options: GateOptions): Finding[] | Promise<Finding[]>;
-  format?(source: string, options: FormatOptions): string | Promise<string>;
-  readonly prettierPlugin?: { readonly parsers: Record<string, unknown> };
+    readonly extensions: readonly string[]
+    readonly globs?: readonly string[]
+  }
+  gate(source: string, options: GateOptions): Finding[] | Promise<Finding[]>
+  format?(source: string, options: FormatOptions): string | Promise<string>
+  readonly prettierPlugin?: { readonly parsers: Record<string, unknown> }
 }
 ```
 
@@ -118,7 +118,7 @@ Two independent paths:
 1. **Agent-invoked:** `format_gate` with `format: true` rewrites every file whose adapter has a formatter. A gate-only adapter reports `formatter-unsupported`; `format.enabled: false` reports `formatting-disabled`. Both are warnings and leave the file untouched.
 2. **Post-write (no agent action):** with `gate.formatOnWrite: true`, after a successful `write`/`edit` call in `gate.tools`, the plugin formats the committed file on disk and attaches a short `additionalContexts` note to the next request when the content changed. A failed write-back reports through `format-write-failed` in that note and keeps the original tool result.
 
-Formatting uses `endOfLine: 'lf'`, so formatted files normalize to LF regardless of input line endings. Rewrites are tmp-file plus rename in the same directory; a rename failure is reported, never silently ignored.
+Formatting resolves the nearest prettier config (`.prettierrc`) for the file and applies it over the configured width settings, so a repository keeps its own style; `endOfLine: 'lf'` is still forced, so formatted files normalize to LF regardless of input line endings. Rewrites are tmp-file plus rename in the same directory; a rename failure is reported, never silently ignored.
 
 ## Tool-call gate
 
@@ -128,6 +128,21 @@ With `gate.onToolCalls: true`, `tools/pre-execute` gates the payload of every to
 - `edit`: gates the file after simulating the unique `old_string` → `new_string` replacement; a missing file or absent `old_string` skips the gate.
 - Other plain names: the target path is `file_path`, `path`, `filePath`, or `target_file`, and the text is `content`, `file_text`, or `text`. This covers MCP `write_file` tools and `str_replace_editor` create; `str_replace_editor` `str_replace` uses `old_str`/`new_str`.
 - Object mappings declare their own argument names (`name`, `kind`, `path`, `content`, `old`, `new`).
+- `kind: virtual` gates inline source instead of a file: `arg` names the argument (default `code`) and `parser` names the prettier parser (default `typescript`). This covers `run_code` and other tools that execute source text, so a syntax error is denied before the program runs:
+
+```yaml
+- id: format-gate
+  config:
+    gate:
+      tools:
+        - write
+        - edit
+        - name: run_code
+          kind: virtual
+          arg: code
+          parser: typescript
+```
+
 - Non-claimed extensions are skipped.
 
 Error findings deny the call, or ask when `gate.on.error: 'ask'`; warning findings ask only when `gate.on.warn: 'ask'`. The reason lists up to ten findings with their rule ids and lines.
@@ -139,7 +154,7 @@ The pre-execute decision cannot rewrite arguments (the logged-input contract), s
 Effective config = defaults merged with the preset, mode, and workspace overrides, in that order (later wins):
 
 ```ts
-effectiveConfig = defaults < preset < mode < workspace;
+effectiveConfig = defaults < preset < mode < workspace
 ```
 
 - `preset`: the session's agent preset name from `ctx.agentPresets.presetForSession(session)`; absent service means the preset axis is inert.
@@ -156,12 +171,7 @@ toolName: format_gate # changing it remounts the plugin
 maxFileBytes: 1048576 # volatile
 rules: { <ruleId>: off | warn | error }
 formats:
-  - {
-      id: toml,
-      extensions: [toml],
-      parser: toml,
-      gateRules: [parse, trailing-newline],
-    }
+  - { id: toml, extensions: [toml], parser: toml, gateRules: [parse, trailing-newline] }
 format:
   enabled: true # auto-format master switch
   printWidth: 80

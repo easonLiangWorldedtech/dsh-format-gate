@@ -7,8 +7,26 @@ const resultRecord = {
   meta: {
     ok: false,
     files: [
-      { path: 'a.md', language: 'markdown', status: 'ok', errors: 1, warnings: 0, formatted: false, changed: false, findings: [{ rule: 'md-unclosed-fence', severity: 'error', line: 5, message: 'code fence never closes' }] },
-      { path: 'missing.md', language: 'unknown', status: 'missing', errors: 1, warnings: 0, formatted: false, changed: false, findings: [{ rule: 'file-missing', severity: 'error', line: null, message: 'file does not exist' }] },
+      {
+        path: 'a.md',
+        language: 'markdown',
+        status: 'ok',
+        errors: 1,
+        warnings: 0,
+        formatted: false,
+        changed: false,
+        findings: [{ rule: 'md-unclosed-fence', severity: 'error', line: 5, message: 'code fence never closes' }],
+      },
+      {
+        path: 'missing.md',
+        language: 'unknown',
+        status: 'missing',
+        errors: 1,
+        warnings: 0,
+        formatted: false,
+        changed: false,
+        findings: [{ rule: 'file-missing', severity: 'error', line: null, message: 'file does not exist' }],
+      },
     ],
   },
   content: [],
@@ -18,7 +36,7 @@ describe('cardView', () => {
   it('reads file rows and the pass flag from result metadata', () => {
     const view = cardView(resultRecord)
     expect(view.ok).toBe(false)
-    expect(view.files.map(file => file.status)).toEqual(['ok', 'missing'])
+    expect(view.files.map((file) => file.status)).toEqual(['ok', 'missing'])
     expect(view.fallbackText).toBeNull()
   })
 
@@ -56,7 +74,18 @@ describe('FormatGateCard', () => {
 
   it('renders the settings card from the Host form', () => {
     const form = {
-      state: { status: 'ready', writable: true, revision: 3, value: { maxFileBytes: 2048, rules: { 'md-crlf': 'error' }, format: { enabled: true, printWidth: 100, tabWidth: 2 }, gate: { onToolCalls: true, formatOnWrite: false, on: { error: 'ask', warn: 'ignore' } }, scopes: { presets: [], modes: [], workspaces: [] } } },
+      state: {
+        status: 'ready',
+        writable: true,
+        revision: 3,
+        value: {
+          maxFileBytes: 2048,
+          rules: { 'md-crlf': 'error' },
+          format: { enabled: true, printWidth: 100, tabWidth: 2 },
+          gate: { onToolCalls: true, formatOnWrite: false, on: { error: 'ask', warn: 'ignore' } },
+          scopes: { presets: [], modes: [], workspaces: [] },
+        },
+      },
       mutate: async () => true,
     }
     const html = renderToStaticMarkup(FormatGateSettingsCard({ view: 'page', form }))
@@ -71,9 +100,22 @@ describe('FormatGateCard', () => {
   })
 
   it('renders the settings-panel section from the bound mirror hook', () => {
-    const snapshot = { status: 'ready', writable: true, revision: 1, value: { maxFileBytes: 4096, rules: {}, format: { enabled: true, printWidth: 90, tabWidth: 2 }, gate: { onToolCalls: false, formatOnWrite: true, on: { error: 'deny', warn: 'ignore' } }, scopes: { presets: [], modes: [], workspaces: [] } } }
+    const snapshot = {
+      status: 'ready',
+      writable: true,
+      revision: 1,
+      value: {
+        maxFileBytes: 4096,
+        rules: {},
+        format: { enabled: true, printWidth: 90, tabWidth: 2 },
+        gate: { onToolCalls: false, formatOnWrite: true, on: { error: 'deny', warn: 'ignore' } },
+        scopes: { presets: [], modes: [], workspaces: [] },
+      },
+    }
     const useConfigForm = (select: (state: typeof snapshot) => unknown): unknown => select(snapshot)
-    const html = renderToStaticMarkup(FormatGateSection({ mutate: async () => true, useConfigForm: useConfigForm as never }))
+    const html = renderToStaticMarkup(
+      FormatGateSection({ mutate: async () => true, useConfigForm: useConfigForm as never }),
+    )
     expect(html).toContain('Largest file (bytes)')
     expect(html).toContain('Format the file after a successful write or edit')
     expect(html).toContain('Hidden characters')

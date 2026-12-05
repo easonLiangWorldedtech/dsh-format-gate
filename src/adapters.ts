@@ -21,7 +21,12 @@ export function scriptAdapter(id: string, extensions: readonly string[], parser:
  * @param prefix - rule id prefix, producing `<prefix>-parse` and `<prefix>-trailing-newline`.
  * @returns the synthesized adapter.
  */
-export function prettierAdapter(id: string, extensions: readonly string[], parser: string, prefix: string): FormatAdapter {
+export function prettierAdapter(
+  id: string,
+  extensions: readonly string[],
+  parser: string,
+  prefix: string,
+): FormatAdapter {
   const ids = { parse: prefix + '-parse', newline: prefix + '-trailing-newline' }
   return {
     id,
@@ -130,4 +135,3 @@ export function configAdapter(spec: FormatSpecConfig, plugins: readonly unknown[
     format: (source, options) => formatWithPrettier(source, parser, options, plugins),
   }
 }
-

@@ -45,7 +45,8 @@ export function createRegistry(): FormatGateRegistry {
     registerAdapter(adapter) {
       for (const extension of adapter.match.extensions) {
         const owner = claimed.get(extension)
-        if (owner !== undefined) throw new Error(`format-gate: extension ".${extension}" is claimed by both "${owner}" and "${adapter.id}"`)
+        if (owner !== undefined)
+          throw new Error(`format-gate: extension ".${extension}" is claimed by both "${owner}" and "${adapter.id}"`)
       }
       for (const extension of adapter.match.extensions) claimed.set(extension, adapter.id)
       adapters.push(adapter)
@@ -55,7 +56,8 @@ export function createRegistry(): FormatGateRegistry {
         disposed = true
         const index = adapters.indexOf(adapter)
         if (index !== -1) adapters.splice(index, 1)
-        for (const extension of adapter.match.extensions) if (claimed.get(extension) === adapter.id) claimed.delete(extension)
+        for (const extension of adapter.match.extensions)
+          if (claimed.get(extension) === adapter.id) claimed.delete(extension)
       }
     },
     resolve(target) {
@@ -76,4 +78,3 @@ export function createRegistry(): FormatGateRegistry {
     },
   }
 }
-

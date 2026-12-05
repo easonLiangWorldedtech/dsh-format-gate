@@ -3,6 +3,7 @@
 import { rename, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import { resolveFormatOverrides } from './format.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
 import { FindingCollector, applySeverities } from './rules.ts'
 import type { Runtime } from './runtime.ts'
@@ -15,7 +16,11 @@ import type { FileReport, Finding, FormatAdapter, GateOptions, GateReport } from
  * @param options - gate options.
  * @returns findings and whether the cap trimmed them.
  */
-async function gateSource(adapter: FormatAdapter, source: string, options: GateOptions): Promise<{ findings: Finding[]; truncated: boolean }> {
+async function gateSource(
+  adapter: FormatAdapter,
+  source: string,
+  options: GateOptions,
+): Promise<{ findings: Finding[]; truncated: boolean }> {
   const adapterFindings = await adapter.gate(source, options)
   const hidden = hiddenCharFindings(source, options)
   const combined = [...adapterFindings, ...hidden]
@@ -54,12 +59,19 @@ function errorMessage(error: unknown, fallback: string): string {
  * @returns content blocks.
  */
 function renderReport(value: GateReport): ContentBlock[] {
-  const lines = [`format-gate: ${value.summary.files} file(s), ${value.summary.errors} error(s), ${value.summary.warnings} warning(s), ok=${value.ok}`]
+  const lines = [
+    `format-gate: ${value.summary.files} file(s), ${value.summary.errors} error(s), ${value.summary.warnings} warning(s), ok=${value.ok}`,
+  ]
   for (const file of value.files) {
-    const flags = [file.formatted ? 'formatted' : undefined, file.changed ? 'changed' : undefined].filter(flag => flag !== undefined)
-    lines.push(`- ${file.path} [${file.language}/${file.status}] ${file.findings.length} finding(s)${flags.length > 0 ? ' (' + flags.join(', ') + ')' : ''}`)
+    const flags = [file.formatted ? 'formatted' : undefined, file.changed ? 'changed' : undefined].filter(
+      (flag) => flag !== undefined,
+    )
+    lines.push(
+      `- ${file.path} [${file.language}/${file.status}] ${file.findings.length} finding(s)${flags.length > 0 ? ' (' + flags.join(', ') + ')' : ''}`,
+    )
     for (const finding of file.findings) {
-      const where = finding.line === undefined ? '' : `:${finding.line}${finding.column === undefined ? '' : ':' + finding.column}`
+      const where =
+        finding.line === undefined ? '' : `:${finding.line}${finding.column === undefined ? '' : ':' + finding.column}`
       lines.push(`  ${finding.severity} ${finding.rule}${where}: ${finding.message}`)
     }
   }
@@ -75,8 +87,8 @@ export function buildGateTool(runtime: Runtime) {
   return defineTool({
     name: runtime.config.toolName,
     description:
-      'Gate and format files in-process: report rule findings per file and, when format is true, rewrite files with the adapter formatter. '
-      + 'Covers Markdown, YAML, hidden characters, and configured formats. Use this instead of running formatters or linters through a shell.',
+      'Gate and format files in-process: report rule findings per file and, when format is true, rewrite files with the adapter formatter. ' +
+      'Covers Markdown, YAML, hidden characters, and configured formats. Use this instead of running formatters or linters through a shell.',
     parameters: {
       paths: {
         type: 'array',
@@ -131,26 +143,27 @@ export function buildGateTool(runtime: Runtime) {
         },
       },
       render: (_args, value) => renderReport(value as GateReport),
-      presentationMeta: (_args, value) => ((report: GateReport) => ({
-        files: report.files.map(file => ({
-          path: file.path,
-          language: file.language,
-          status: file.status,
-          errors: file.findings.filter(finding => finding.severity === 'error').length,
-          warnings: file.findings.filter(finding => finding.severity === 'warn').length,
-          formatted: file.formatted,
-          changed: file.changed,
-          findings: file.findings.slice(0, 20).map(finding => ({
-            rule: finding.rule,
-            severity: finding.severity,
-            line: finding.line ?? null,
-            message: finding.message,
+      presentationMeta: (_args, value) =>
+        ((report: GateReport) => ({
+          files: report.files.map((file) => ({
+            path: file.path,
+            language: file.language,
+            status: file.status,
+            errors: file.findings.filter((finding) => finding.severity === 'error').length,
+            warnings: file.findings.filter((finding) => finding.severity === 'warn').length,
+            formatted: file.formatted,
+            changed: file.changed,
+            findings: file.findings.slice(0, 20).map((finding) => ({
+              rule: finding.rule,
+              severity: finding.severity,
+              line: finding.line ?? null,
+              message: finding.message,
+            })),
           })),
-        })),
-        ok: report.ok,
-      }))(value as GateReport),
+          ok: report.ok,
+        }))(value as GateReport),
     },
-    presentCall: (args) => ({ card: 'generic', title: 'format gate', locations: args.paths.map(path => ({ path })) }),
+    presentCall: (args) => ({ card: 'generic', title: 'format gate', locations: args.paths.map((path) => ({ path })) }),
     async execute(args, exec) {
       const config = runtime.configFor({ agent: exec.agent, path: args.paths[0] })
       const maxFindings = Math.max(1, args.maxFindingsPerFile ?? 20)
@@ -202,14 +215,25 @@ export function buildGateTool(runtime: Runtime) {
               findings.push(...statusFinding('gate-failed', errorMessage(error, 'adapter gate failed'), options))
             }
             if (args.format === true) {
-              if (!config.format.enabled) findings.push(...statusFinding('formatting-disabled', 'formatting is disabled by config', options))
-              else if (adapter.format === undefined) findings.push(...statusFinding('formatter-unsupported', `adapter ${adapter.id} has no formatter`, options))
+              if (!config.format.enabled)
+                findings.push(...statusFinding('formatting-disabled', 'formatting is disabled by config', options))
+              else if (adapter.format === undefined)
+                findings.push(
+                  ...statusFinding('formatter-unsupported', `adapter ${adapter.id} has no formatter`, options),
+                )
               else {
                 let formattedSource: string | undefined
                 try {
-                  formattedSource = await adapter.format(source, { printWidth: config.format.printWidth, tabWidth: config.format.tabWidth })
+                  const overrides = await resolveFormatOverrides(path)
+                  formattedSource = await adapter.format(source, {
+                    printWidth: config.format.printWidth,
+                    tabWidth: config.format.tabWidth,
+                    ...(overrides === undefined ? {} : { overrides }),
+                  })
                 } catch (error) {
-                  findings.push(...statusFinding('format-failed', errorMessage(error, 'adapter formatter failed'), options))
+                  findings.push(
+                    ...statusFinding('format-failed', errorMessage(error, 'adapter formatter failed'), options),
+                  )
                 }
                 if (formattedSource === undefined) {
                   // The formatter rejected the source; the finding above carries its reason.
@@ -222,7 +246,9 @@ export function buildGateTool(runtime: Runtime) {
                     changed = true
                   } catch (error) {
                     await rm(temporary, { force: true })
-                    findings.push(...statusFinding('format-write-failed', errorMessage(error, 'format write-back failed'), options))
+                    findings.push(
+                      ...statusFinding('format-write-failed', errorMessage(error, 'format write-back failed'), options),
+                    )
                   }
                 } else {
                   formatted = true
@@ -231,14 +257,21 @@ export function buildGateTool(runtime: Runtime) {
             }
           }
         }
-        const visible = applySeverities(findings, config.rules).filter(finding => wanted === undefined || wanted.has(finding.rule))
+        const visible = applySeverities(findings, config.rules).filter(
+          (finding) => wanted === undefined || wanted.has(finding.rule),
+        )
         if (visible.length >= maxFindings) truncated = true
         files.push({ path, language, status, findings: visible.slice(0, maxFindings), formatted, changed })
       }
-      const errors = files.reduce((total, file) => total + file.findings.filter(finding => finding.severity === 'error').length, 0)
-      const warnings = files.reduce((total, file) => total + file.findings.filter(finding => finding.severity === 'warn').length, 0)
+      const errors = files.reduce(
+        (total, file) => total + file.findings.filter((finding) => finding.severity === 'error').length,
+        0,
+      )
+      const warnings = files.reduce(
+        (total, file) => total + file.findings.filter((finding) => finding.severity === 'warn').length,
+        0,
+      )
       return { ok: errors === 0, truncated, summary: { files: files.length, errors, warnings }, files }
     },
   })
 }
-

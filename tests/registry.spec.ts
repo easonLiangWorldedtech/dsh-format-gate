@@ -38,7 +38,6 @@ describe('createRegistry', () => {
     const registry = createRegistry()
     registry.registerAdapter(adapter('one', ['md']))
     registry.registerAdapter(adapter('two', ['yaml']))
-    expect(registry.list().map(entry => entry.id)).toEqual(['one', 'two'])
+    expect(registry.list().map((entry) => entry.id)).toEqual(['one', 'two'])
   })
 })
-

@@ -30,8 +30,12 @@ export interface FormatConfig {
 export interface GateToolMapping {
   /** Tool name as the registry reports it. */
   name: string
-  /** Whether the call writes a whole file or replaces a substring. */
-  kind?: 'write' | 'edit'
+  /** Whether the call writes a file, replaces a substring, or carries inline source. */
+  kind?: 'write' | 'edit' | 'virtual'
+  /** Argument holding the inline source for a virtual tool; defaults to `code`. */
+  arg?: string
+  /** Prettier parser for a virtual tool; defaults to `typescript`. */
+  parser?: string
   /** Argument holding the target path; defaults to `file_path`, then `path`. */
   path?: string
   /** Argument holding the full text for a write tool. */
@@ -118,7 +122,7 @@ export interface AppliedConfig {
  */
 export function fieldValue<T>(field: FieldRef<T>): T {
   const candidate = field as { get?: unknown }
-  return typeof candidate.get === 'function' ? (field as ConfigRef<T>).get() : field as T
+  return typeof candidate.get === 'function' ? (field as ConfigRef<T>).get() : (field as T)
 }
 
 const severity = z.union([z.const('off'), z.const('warn'), z.const('error')])
@@ -128,40 +132,80 @@ export const Config = z.object({
   enabled: z.boolean().default(true).description('Master switch. Changing it remounts the plugin.'),
   toolName: z.string().default('format_gate').description('Model-facing tool name. Changing it remounts the plugin.'),
   maxFileBytes: z.number().default(1048576).volatile().description('Largest file the tool inspects.'),
-  rules: z.dict(severity).default({}).volatile().description('Severity per rule id; unlisted ids use the catalog default.'),
-  formats: z.array(z.object({
-    id: z.string().required(),
-    extensions: z.array(z.string()).required(),
-    parser: z.string(),
-    gateRules: z.array(z.union([z.const('parse'), z.const('trailing-newline')])),
-  })).default([]).volatile().description('Custom formats formatted by prettier parsers; adapters refresh on the next call.'),
-  format: z.object({
-    enabled: z.boolean().default(true),
-    printWidth: z.number().default(80),
-    tabWidth: z.number().default(2),
-    plugins: z.array(z.any()).default([]),
-  }).default({}).volatile().description('Formatter settings and loaded prettier plugins.'),
-  gate: z.object({
-    onToolCalls: z.boolean().default(false),
-    formatOnWrite: z.boolean().default(false),
-    tools: z.array(z.union([z.string(), z.object({
-      name: z.string().required(),
-      kind: z.union([z.const('write'), z.const('edit')]),
-      path: z.string(),
-      content: z.string(),
-      old: z.string(),
-      new: z.string(),
-    })])).default(['write', 'edit']),
-    on: z.object({
-      error: z.union([z.const('deny'), z.const('ask')]).default('deny'),
-      warn: z.union([z.const('ignore'), z.const('ask')]).default('ignore'),
-    }).default({}),
-  }).default({}).volatile().description('Tool-call gate and post-write format listeners.'),
-  scopes: z.object({
-    presets: z.array(z.object({ name: z.string().required(), config: z.any() })).default([]),
-    modes: z.array(z.object({ mode: z.union([z.const('plan'), z.const('execute')]).required(), config: z.any() })).default([]),
-    workspaces: z.array(z.object({ root: z.string().required(), config: z.any() })).default([]),
-  }).default({}).volatile().description('Default config overrides per preset, session mode, and workspace root.'),
+  rules: z
+    .dict(severity)
+    .default({})
+    .volatile()
+    .description('Severity per rule id; unlisted ids use the catalog default.'),
+  formats: z
+    .array(
+      z.object({
+        id: z.string().required(),
+        extensions: z.array(z.string()).required(),
+        parser: z.string(),
+        gateRules: z.array(z.union([z.const('parse'), z.const('trailing-newline')])),
+      }),
+    )
+    .default([])
+    .volatile()
+    .description('Custom formats formatted by prettier parsers; adapters refresh on the next call.'),
+  format: z
+    .object({
+      enabled: z.boolean().default(true),
+      printWidth: z.number().default(80),
+      tabWidth: z.number().default(2),
+      plugins: z.array(z.any()).default([]),
+    })
+    .default({})
+    .volatile()
+    .description('Formatter settings and loaded prettier plugins.'),
+  gate: z
+    .object({
+      onToolCalls: z.boolean().default(false),
+      formatOnWrite: z.boolean().default(false),
+      tools: z
+        .array(
+          z.union([
+            z.string(),
+            z.object({
+              name: z.string().required(),
+              kind: z.union([z.const('write'), z.const('edit'), z.const('virtual')]),
+              arg: z.string(),
+              parser: z.string(),
+              path: z.string(),
+              content: z.string(),
+              old: z.string(),
+              new: z.string(),
+            }),
+          ]),
+        )
+        .default(['write', 'edit']),
+      on: z
+        .object({
+          error: z.union([z.const('deny'), z.const('ask')]).default('deny'),
+          warn: z.union([z.const('ignore'), z.const('ask')]).default('ignore'),
+        })
+        .default({}),
+    })
+    .default({})
+    .volatile()
+    .description('Tool-call gate and post-write format listeners.'),
+  scopes: z
+    .object({
+      presets: z.array(z.object({ name: z.string().required(), config: z.any() })).default([]),
+      modes: z
+        .array(
+          z.object({
+            mode: z.union([z.const('plan'), z.const('execute')]).required(),
+            config: z.any(),
+          }),
+        )
+        .default([]),
+      workspaces: z.array(z.object({ root: z.string().required(), config: z.any() })).default([]),
+    })
+    .default({})
+    .volatile()
+    .description('Default config overrides per preset, session mode, and workspace root.'),
 })
 
 /** Defaults applied when config omits fields. */
@@ -172,7 +216,12 @@ export const DEFAULT_CONFIG: RootConfig = {
   rules: {},
   formats: [],
   format: { enabled: true, printWidth: 80, tabWidth: 2, plugins: [] },
-  gate: { onToolCalls: false, formatOnWrite: false, tools: ['write', 'edit'], on: { error: 'deny', warn: 'ignore' } },
+  gate: {
+    onToolCalls: false,
+    formatOnWrite: false,
+    tools: ['write', 'edit'],
+    on: { error: 'deny', warn: 'ignore' },
+  },
   scopes: { presets: [], modes: [], workspaces: [] },
 }
 
@@ -188,7 +237,11 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
     rules: { ...base.rules },
     formats: [...base.formats],
     format: { ...base.format, plugins: [...base.format.plugins] },
-    gate: { ...base.gate, tools: base.gate.tools.map(entry => typeof entry === 'string' ? entry : { ...entry }), on: { ...base.gate.on } },
+    gate: {
+      ...base.gate,
+      tools: base.gate.tools.map((entry) => (typeof entry === 'string' ? entry : { ...entry })),
+      on: { ...base.gate.on },
+    },
     scopes: base.scopes,
   }
   for (const override of overrides) {
@@ -198,7 +251,12 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
     if (override.rules !== undefined) result.rules = { ...result.rules, ...override.rules }
     if (override.formats !== undefined) result.formats = [...override.formats]
     if (override.format !== undefined) result.format = { ...result.format, ...override.format }
-    if (override.gate !== undefined) result.gate = { ...result.gate, ...override.gate, on: { ...result.gate.on, ...(override.gate.on ?? {}) } }
+    if (override.gate !== undefined)
+      result.gate = {
+        ...result.gate,
+        ...override.gate,
+        on: { ...result.gate.on, ...(override.gate.on ?? {}) },
+      }
     if (override.scopes !== undefined) {
       result.scopes = {
         presets: override.scopes.presets ?? [],

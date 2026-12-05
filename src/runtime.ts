@@ -2,7 +2,19 @@
 
 import { resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import { configAdapter, cssAdapter, htmlAdapter, javascriptAdapter, jsonAdapter, jsoncAdapter, lessAdapter, markdownAdapter, scssAdapter, typescriptAdapter, yamlAdapter } from './adapters.ts'
+import {
+  configAdapter,
+  cssAdapter,
+  htmlAdapter,
+  javascriptAdapter,
+  jsonAdapter,
+  jsoncAdapter,
+  lessAdapter,
+  markdownAdapter,
+  scssAdapter,
+  typescriptAdapter,
+  yamlAdapter,
+} from './adapters.ts'
 import type { AppliedConfig, FormatSpecConfig, RootConfig } from './config.ts'
 import { fieldValue, snapshotConfig } from './config.ts'
 import { createRegistry, type FormatGateRegistry } from './registry.ts'
@@ -15,7 +27,10 @@ export interface AgentLike {
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
-    'session/event'(session: { readonly id: unknown }, event: { readonly type: string; readonly data?: { readonly active?: boolean } }): void
+    'session/event'(
+      session: { readonly id: unknown },
+      event: { readonly type: string; readonly data?: { readonly active?: boolean } },
+    ): void
   }
   interface Context {
     formatGate: FormatGateRegistry
@@ -88,7 +103,9 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
         customAdapters.push(registry.registerAdapter(configAdapter(spec, base.format.plugins)))
       } catch (error) {
         // A duplicate or invalid declaration must not take the gate down; the settings page surfaces the text.
-        console.warn('[dsh-format-gate] custom format rejected: ' + (error instanceof Error ? error.message : String(error)))
+        console.warn(
+          '[dsh-format-gate] custom format rejected: ' + (error instanceof Error ? error.message : String(error)),
+        )
       }
     }
   }
@@ -105,7 +122,7 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
   }
   const modeOf = (agent?: AgentLike): 'plan' | 'execute' => {
     const session = agent?.session
-    return session === undefined ? 'execute' : modes.get(String(session.id)) ?? 'execute'
+    return session === undefined ? 'execute' : (modes.get(String(session.id)) ?? 'execute')
   }
   const presetOf = (agent?: AgentLike): string | undefined => {
     const session = agent?.session
@@ -124,4 +141,3 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
   }
   return { registry, config: base, configFor, modeOf, presetOf, root, resolvePath }
 }
-
