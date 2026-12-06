@@ -192,6 +192,18 @@ export function buildGateTool(runtime: Runtime) {
                 },
                 formatted: { type: 'boolean' },
                 changed: { type: 'boolean' },
+                excerpt: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                      start: { type: 'number' },
+                      line: { type: 'number' },
+                      lines: { type: 'array', items: { type: 'string' } },
+                    },
+                  },
+                },
               },
             },
           },
@@ -299,10 +311,7 @@ export function buildGateTool(runtime: Runtime) {
         )
         if (visible.length >= maxFindings) truncated = true
         const reported = visible.slice(0, maxFindings)
-        const file: FileReport = { path, language, status, findings: reported, formatted, changed }
-        // Card-only data: non-enumerable so the model-facing output schema stays unchanged.
-        Object.defineProperty(file, 'excerpt', { value: excerptOf(source, reported), enumerable: false })
-        files.push(file)
+        files.push({ path, language, status, findings: reported, formatted, changed, excerpt: excerptOf(source, reported) })
       }
       const errors = files.reduce(
         (total, file) => total + file.findings.filter((finding) => finding.severity === 'error').length,
