@@ -4,6 +4,7 @@ import { rename, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { resolveFormatOverrides } from './format.ts'
+import { cleanMessage } from './text.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
 import { FindingCollector, applySeverities } from './rules.ts'
 import type { Runtime } from './runtime.ts'
@@ -210,7 +211,7 @@ export function buildGateTool(runtime: Runtime) {
             try {
               const gated = await gateSource(adapter, source, options)
               truncated = truncated || gated.truncated
-              findings.push(...gated.findings)
+              findings.push(...gated.findings.map((finding) => ({ ...finding, message: cleanMessage(finding.message) })))
             } catch (error) {
               findings.push(...statusFinding('gate-failed', errorMessage(error, 'adapter gate failed'), options))
             }
