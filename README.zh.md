@@ -19,7 +19,7 @@
 - **工具呼叫閘門**：可拒絕 `write`／`edit` 呼叫，以及任何列於 `gate.tools` 的工具（MCP `write_file`、`str_replace_editor`、以 `kind: virtual` 處理的 `run_code`，或自訂參數映射），只要內容不符合規則就不執行。內嵌原始碼會在執行前解析，語法錯誤不會進入執行階段。
 - **寫入後格式化**：`write`／`edit` 成功後自動格式化已寫入的檔案，不需要 agent 另行操作。
 - **可擴充格式**：在 profile patch 的 `formats` 宣告自訂格式，或由其他插件註冊 adapter；內建格式包括 Markdown、YAML、JavaScript、TypeScript、JSON、JSONC、CSS、SCSS、Less、HTML、shell（`.sh`、`.bash`、`.zsh`）、PowerShell（`.ps1`、`.psm1`、`.psd1`）、批次檔（`.cmd`、`.bat`）。
-- **回合摘要卡片** — 使用過 `format_gate` 的一輪結束後，最後回覆下方會出現一張精簡卡片，列出檔案、錯誤與警告數量，以及被改寫的檔案；資料完全來自已持久化的工具結果。
+- **回合摘要卡片** — 使用過 `format_gate` 的一輪結束後，最後回覆下方會出現一張精簡卡片，列出檔案、錯誤與警告數量，以及被改寫的檔案；每列可展開顯示 finding，懸停顯示完整清單，點擊路徑可開啟檔案。
 - **可設定開關**：執行時預設值，以及按 agent 預設、按模式（`plan`／`execute`）、按工作區的覆蓋。
 
 ## 安裝

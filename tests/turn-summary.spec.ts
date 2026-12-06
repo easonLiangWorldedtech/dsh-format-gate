@@ -60,11 +60,14 @@ describe('FormatGateTurnSummary', () => {
   }) as unknown as Record<string, unknown>
 
   it('renders the turn summary', () => {
-    const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true })]), t: undefined } as never))
+    const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true, findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }] })]), t: undefined } as never))
     expect(html).toContain('format gate · this turn')
     expect(html).toContain('src/app.ts')
     expect(html).toContain('1 file(s)')
     expect(html).toContain('1 error(s)')
+    expect(html).toContain('<details')
+    expect(html).toContain('js-parse:12')
+    expect(html).toContain('expected')
   })
 
   it('renders nothing without a turn result', () => {
