@@ -110,35 +110,36 @@ function page(title: string, body: string, width: number, theme: 'dark' | 'light
  * @param translate - translator for the language.
  * @returns the HTML document.
  */
-function grid(title: string, translate: (key: Key) => string, labels: readonly [string, string] = ['dark', 'light']): string {
+/**
+ * Render one tool card on its own, in the requested theme.
+ * @param theme - theme name.
+ * @param translate - translator for the language.
+ * @returns the HTML document.
+ */
+function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string): string {
   const body = renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: translate }))
   return [
     '<!doctype html>',
-    '<html><head><meta charset="utf-8"><title>' + title + '</title>',
+    '<html><head><meta charset="utf-8">',
     '<style>',
-    themeTokens('dark'),
-    themeTokens('light'),
-    'body{margin:0;padding:24px;background:#808080;font:14px/1.5 system-ui,sans-serif}',
-    '.grid{display:flex;gap:16px;align-items:flex-start}',
-    '.preview-dark,.preview-light{padding:18px;border-radius:12px}',
+    themeTokens(theme),
+    'body{margin:0}',
+    '.preview-dark,.preview-light{box-sizing:border-box;min-height:100vh;padding:14px}',
     '.preview-dark{background:var(--dsw-alias-bg-base,#161b22);color:var(--dsw-alias-label-primary,#e6edf3)}',
     '.preview-light{background:var(--dsw-alias-bg-base,#ffffff);color:var(--dsw-alias-label-primary,#111111)}',
-    '.frame{background:var(--dsw-alias-bg-layer-1,#0d1117);border-radius:12px;padding:18px}',
-    'h2{margin:0 0 12px;font-size:15px;opacity:.85}',
-    '</style></head><body><div class="grid">',
-    '<div class="preview-dark" style="width:980px"><div class="frame"><h2>' + title + ' · dark</h2>' + body + '</div></div>',
-    '<div class="preview-light" style="width:980px"><div class="frame"><h2>' + title + ' · light</h2>' + body + '</div></div>',
-    '</div></body></html>',
+    '.frame{display:inline-block;min-width:720px}',
+    '</style></head><body><div class="preview-' + theme + '"><div class="frame">' + body + '</div></div></body></html>',
   ].join('\n')
 }
-
 /**
  * Render the settings page and the tool card as standalone documents.
  * @returns the two HTML documents keyed by output name.
  */
 export function renderPreview(): Record<string, string> {
   return {
-    'preview-card-themes': grid('format_gate result', tEn),
-    'preview-card-themes.zh': grid('format_gate 结果', tZh, ['深色', '淺色']),
+    'preview-card-light': cardPage('light', tEn),
+    'preview-card-dark': cardPage('dark', tEn),
+    'preview-card-light.zh': cardPage('light', tZh),
+    'preview-card-dark.zh': cardPage('dark', tZh),
   }
 }
