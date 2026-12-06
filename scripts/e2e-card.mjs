@@ -124,6 +124,7 @@ try {
     if (!markup.includes('js-parse')) throw new Error('the summary did not render the rule id')
     if (!markup.includes('open')) throw new Error('the summary did not render the open button')
     if (!markup.includes('--dsw-static-amber-400')) throw new Error('the summary did not render the warning range tint')
+    if (!markup.includes('color-mix')) throw new Error('the summary did not render a highlighted range')
     if (!markup.includes('>   <')) throw new Error('the summary did not highlight the trailing spaces')
     if (!markup.includes('data-format-gate-row="expandable"')) throw new Error('the summary did not render an expandable row')
     // The open button keeps its outlined look against app-global button styles.
