@@ -1,6 +1,6 @@
 {
   "name": "dsh-format-gate",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "DSH bundle plugin that gates and auto-formats Markdown, YAML, and extensible formats, including hidden-character checks.",
   "type": "module",
   "license": "MIT",
@@ -80,5 +80,24 @@
       "types": "./lib/client.d.ts",
       "default": "./lib/client.js"
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/easonLiangWorldedtech/dsh-format-gate.git"
+  },
+  "homepage": "https://github.com/easonLiangWorldedtech/dsh-format-gate#readme",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "prettier",
+    "markdown",
+    "yaml",
+    "formatter",
+    "linter"
+  ],
+  "bugs": {
+    "url": "https://github.com/easonLiangWorldedtech/dsh-format-gate/issues"
   }
 }

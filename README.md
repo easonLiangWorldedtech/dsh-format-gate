@@ -24,9 +24,11 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 ## Install
 
 ```sh
-dsh plugin --profile <name> add <path-to-this-checkout>
+dsh plugin --profile <name> add dsh-format-gate
 dsh --profile <name> --dump-config   # shows the "# == dsh-format-gate" layer
 ```
+
+From a checkout instead of the registry, run `dsh plugin --profile <name> add <path-to-this-checkout>` or `dsh plugin --profile <name> add git+https://github.com/easonLiangWorldedtech/dsh-format-gate`.
 
 The bundle inserts the `format-gate` row. It requires the DSH tools service and reads `workingDirectory` / `agentPresets` when present.
 
