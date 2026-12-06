@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { buildCardMeta } from '../src/gate-tool.ts'
+import { FormatGateTurnSummary, formatGateTurnDefinition } from '../src/client-turn.ts'
+
+const startEvent = { type: 'turn/start', seq: 1, data: { turn: 7 } }
+
+function resultEvent(turn: number, files: unknown[]) {
+  return { type: 'tool/result', seq: 2, data: { turn, meta: { gate: 'format-gate', ok: false, files } } }
+}
+
+function file(path: string, overrides: Record<string, unknown> = {}) {
+  return { path, language: 'typescript', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, findings: [], ...overrides }
+}
+
+function context(state: unknown) {
+  return { key: 'formatGate', kind: 'formatGate', id: '7', matches: [], start: undefined, state, current: new Map() } as unknown as Record<string, unknown>
+}
+
+describe('formatGateTurnDefinition', () => {
+  it('starts a turn and folds format_gate results', () => {
+    expect(formatGateTurnDefinition.match(startEvent as never)).toEqual({ id: '7', role: 'start' })
+    expect(formatGateTurnDefinition.match(resultEvent(7, [file('a.ts')]) as never)).toEqual({ id: '7', role: 'update' })
+    expect(formatGateTurnDefinition.match({ type: 'tool/result', data: { meta: {} } } as never)).toBeNull()
+  })
+
+  it('keeps the latest result per path', () => {
+    const started = (formatGateTurnDefinition.start as never as (c: unknown, m: unknown, r: unknown) => { turn: number; files: Map<string, unknown> })(context(undefined), { event: startEvent }, {})
+    expect(started.turn).toBe(7)
+    const update = formatGateTurnDefinition.update as never as (c: unknown, m: unknown) => { turn: number; files: Map<string, unknown> }
+    const first = update({ ...context(started), state: started }, { event: resultEvent(7, [file('a.ts', { errors: 1 })]) })
+    expect(first.files.get('a.ts')).toMatchObject({ errors: 1 })
+    const second = update({ ...context(first), state: first }, { event: resultEvent(7, [file('a.ts', { formatted: true, changed: true })]) })
+    expect(second.files.get('a.ts')).toMatchObject({ formatted: true, changed: true, errors: 0 })
+  })
+
+  it('publishes turn data only when the turn touched files', () => {
+    const build = formatGateTurnDefinition.buildLocationData as never as (c: unknown, scope: string) => { value?: { files: unknown[] } } | null
+    const state = { turn: 7, files: new Map([['a.ts', file('a.ts')]]) }
+    expect(build(context(state), 'step')).toBeNull()
+    expect(build(context(state), 'turn')?.value?.files).toHaveLength(1)
+    expect(build(context({ turn: 7, files: new Map() }), 'turn')).toBeNull()
+  })
+})
+
+describe('FormatGateTurnSummary', () => {
+  const owner = (files: unknown[]) => ({
+    turn: { data: { get: (key: string) => (key === 'formatGate' ? { files } : undefined) } },
+    seq: 1,
+    openFile: () => undefined,
+  }) as unknown as Record<string, unknown>
+
+  it('renders the turn summary', () => {
+    const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true })]), t: undefined } as never))
+    expect(html).toContain('format gate · this turn')
+    expect(html).toContain('src/app.ts')
+    expect(html).toContain('1 file(s)')
+    expect(html).toContain('1 error(s)')
+  })
+
+  it('renders nothing without a turn result', () => {
+    expect(FormatGateTurnSummary({ ...owner([]), t: undefined } as never)).toBeNull()
+  })
+})
+
+describe('buildCardMeta', () => {
+  it('marks the metadata for the client turn summary', () => {
+    const meta = buildCardMeta({ ok: true, truncated: false, summary: { files: 0, errors: 0, warnings: 0 }, files: [] } as never)
+    expect(meta.gate).toBe('format-gate')
+  })
+})

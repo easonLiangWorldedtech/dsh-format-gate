@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url'
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const snapshot = JSON.parse(readFileSync(join(root, 'scripts', 'dsh-tokens.json'), 'utf8'))
 const known = new Set(Object.keys(snapshot.tokens))
-const source = readFileSync(join(root, 'src', 'client.ts'), 'utf8')
+const sources = ['src/client.ts', 'src/client-turn.ts'].map((name) => readFileSync(join(root, name), 'utf8'))
+const source = sources.join('\n')
 
 function lineOf(index) {
   return source.slice(0, index).split('\n').length

@@ -29,6 +29,7 @@ export const en = {
   scopes: 'Scopes',
   scopesHint:
     'Overrides keyed by agent preset, session mode, or workspace root. Precedence: defaults, then preset, then mode, then workspace.',
+  turnSummary: 'format gate · this turn',
   cardTitle: 'format gate',
   cardOk: 'ok',
   cardBlocked: 'blocked',
@@ -124,6 +125,7 @@ export const zh = {
   advanced: '高级：作用域覆盖（JSON）',
   scopes: '作用域',
   scopesHint: '按 Agent 预设、会话模式或工作区根目录覆盖。优先级：默认 → 预设 → 模式 → 工作区。',
+  turnSummary: '格式门禁 · 本輪',
   cardTitle: '格式门禁',
   cardOk: '通过',
   cardBlocked: '已阻止',
@@ -217,6 +219,7 @@ export const zhHK = {
   advanced: '進階：作用域覆蓋（JSON）',
   scopes: '作用域',
   scopesHint: '按 Agent 預設、會話模式或工作區根目錄覆蓋。優先次序：預設 → 預設組合 → 模式 → 工作區。',
+  turnSummary: '格式閘門 · 本輪',
   cardTitle: '格式閘門',
   cardOk: '通過',
   cardBlocked: '已阻止',

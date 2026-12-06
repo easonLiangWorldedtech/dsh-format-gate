@@ -189,7 +189,7 @@ format:
   plugins: [] # prettier plugins, usually !!js(import(...))
 gate:
   onToolCalls: false # mount the pre-execute gate
-  formatOnWrite: false # mount the post-write formatter
+  formatOnWrite: true # mount the post-write formatter (default)
   tools: [write, edit]
   on: { error: deny, warn: ignore }
 scopes:
@@ -203,6 +203,10 @@ scopes:
 ### 設定表單
 
 `maxFileBytes`、`rules`、`format`、`gate`、`scopes` 宣告為 `.volatile()`，因此 Web 設定頁會為它們渲染 `format-gate` 表單，每次儲存都會在下一次工具呼叫或 listener 決策時讀取，無需重新掛載。`enabled`、`toolName`、`formats` 仍屬掛載時欄位：請在 profile patch 修改（HMR 會重新掛載插件）。
+
+## 回合摘要卡片
+
+客戶端定義（`kind: 'formatGate'`）會匹配 `turn/start` 及每個 metadata 帶 `gate: 'format-gate'` 的 `tool/result`，按路徑折疊該輪的檔案，並發佈 turn 範圍資料。插件註冊一個 `conversation.chat.turnTail` 項目，聊天介面因此會在該輪最後一則 assistant 回覆下方顯示精簡摘要；沒有格式化活動的回合不會顯示任何內容。摘要只取自已持久化結果，不新增 session 事件；聊天服務不存在時會跳過註冊。
 
 ## Web 卡片
 
