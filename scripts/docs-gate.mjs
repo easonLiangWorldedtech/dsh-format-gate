@@ -60,10 +60,22 @@ for (const stem of PAIRS) {
 
 const releaseDir = join(root, 'docs', 'releases')
 for (const name of readdirSync(releaseDir).filter((entry) => /^v\d+\.\d+\.\d+\.md$/.test(entry))) {
-  const source = readFileSync(join(releaseDir, name), 'utf8')
-  const marker = source.indexOf('## 中文')
-  if (marker < 0) problems.push('docs/releases/' + name + ': missing the Chinese section')
-  else if (source.slice(marker + 6).trim().length === 0) problems.push('docs/releases/' + name + ': empty Chinese section')
+  const stem = name.slice(0, -3)
+  const chineseName = stem + '.zh.md'
+  const chinesePath = join(releaseDir, chineseName)
+  if (!existsSync(chinesePath)) {
+    problems.push('docs/releases/' + name + ': missing ' + chineseName)
+    continue
+  }
+  const english = readFileSync(join(releaseDir, name), 'utf8')
+  const chinese = readFileSync(chinesePath, 'utf8')
+  if (!english.includes('(' + chineseName + ')')) problems.push('docs/releases/' + name + ': missing link to ' + chineseName)
+  if (!chinese.includes('(' + name + ')')) problems.push('docs/releases/' + chineseName + ': missing link to ' + name)
+  for (const [label, pattern] of [['section heading', /^### /gm], ['bullet', /^- /gm]]) {
+    const left = count(english, pattern)
+    const right = count(chinese, pattern)
+    if (left !== right) problems.push('docs/releases/' + name + ': ' + label + ' count ' + left + ' (en) vs ' + right + ' (zh)')
+  }
 }
 
 if (problems.length > 0) {
