@@ -139,17 +139,28 @@ function tr(t: Translate | undefined, key: FormatGateLocaleKey, fallback: string
   return t === undefined ? fallback : t(key)
 }
 
-function chip(label: string, color: string, key: string): ReactElement {
+/**
+ * Render a pill label.
+ * @param label - visible text.
+ * @param color - token colour.
+ * @param key - React key.
+ * @param filled - fill with the colour instead of outlining it.
+ * @returns the chip element.
+ */
+function chip(label: string, color: string, key: string, filled = false): ReactElement {
   return createElement(
     'span',
     {
       key,
       style: {
+        background: filled ? color : 'transparent',
         border: '1px solid ' + color,
-        borderRadius: 6,
-        color,
-        fontSize: 11,
-        padding: '0 6px',
+        borderRadius: 999,
+        color: filled ? 'var(--dsw-alias-label-on-color, #ffffff)' : color,
+        fontSize: 10.5,
+        fontWeight: 500,
+        lineHeight: '16px',
+        padding: '0 8px',
         whiteSpace: 'nowrap',
       },
     },
@@ -157,16 +168,24 @@ function chip(label: string, color: string, key: string): ReactElement {
   )
 }
 
+/**
+ * Render the first line of one file row.
+ * @param file - the file row.
+ * @param t - locale translator.
+ * @returns the row header element.
+ */
 function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
   const status = file.status ?? 'unknown'
   const color = STATUS_COLORS[status] ?? MUTED
-  const marks = [
+  return createElement(
+    'div',
+    { style: { alignItems: 'center', display: 'flex', gap: 6, minWidth: 0 } },
     createElement(
       'span',
       {
-        key: 'path',
         style: {
           fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
+          fontSize: 11.5,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -186,7 +205,7 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
       : null,
     createElement(
       'span',
-      { key: 'counts', style: { display: 'flex', gap: 6 } },
+      { style: { display: 'flex', gap: 8, marginLeft: 'auto', paddingLeft: 8 } },
       createElement(
         'span',
         { key: 'e', style: { color: (file.errors ?? 0) > 0 ? DANGER : MUTED } },
@@ -198,39 +217,52 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
         String(file.warnings ?? 0) + 'W',
       ),
     ),
-  ]
-  return createElement('div', { style: { alignItems: 'center', display: 'flex', gap: 6, flexWrap: 'wrap' } }, marks)
+  )
 }
 
+/**
+ * Render the findings of one file.
+ * @param file - the file row.
+ * @param t - locale translator.
+ * @returns the finding lines.
+ */
 function findingLines(file: CardFile, t: Translate | undefined): ReactElement[] {
   const findings = file.findings ?? []
-  const shown: ReactElement[] = findings.slice(0, 3).map((finding, index) =>
+  const lines: ReactElement[] = findings.slice(0, 3).map((finding, index) =>
     createElement(
       'div',
       {
         key: (finding.rule ?? '?') + ':' + String(finding.line ?? '-') + ':' + String(index),
-        style: { color: finding.severity === 'error' ? DANGER : WARNING, paddingLeft: 10 },
+        style: { alignItems: 'baseline', display: 'flex', gap: 6, fontSize: 11.5 },
       },
-      (finding.rule ?? '?') +
-        (finding.line == null ? '' : ':' + String(finding.line)) +
-        ' - ' +
-        (finding.message ?? ''),
+      createElement(
+        'span',
+        {
+          style: {
+            color: finding.severity === 'error' ? DANGER : WARNING,
+            fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
+            whiteSpace: 'nowrap',
+          },
+        },
+        (finding.rule ?? '?') + (finding.line == null ? '' : ':' + String(finding.line)),
+      ),
+      createElement('span', { style: { opacity: 0.85 } }, finding.message ?? ''),
     ),
   )
   if (findings.length > 3) {
-    shown.push(
+    lines.push(
       createElement(
         'div',
-        { key: 'more', style: { opacity: 0.6, paddingLeft: 10 } },
+        { key: 'more', style: { fontSize: 11, opacity: 0.6 } },
         '+' + String(findings.length - 3) + ' ' + tr(t, 'cardMore', 'more finding(s)'),
       ),
     )
   }
-  return shown
+  return lines
 }
 
 /**
- * One format_gate call as a card: pass/fail badge, per-file status, and findings.
+ * One format_gate call as a card: outcome colour, per-file status, and findings.
  * @param props - the slot owner record for this call.
  * @returns the card element.
  */
@@ -245,6 +277,7 @@ export function FormatGateCard(props: {
   const view = cardView({ ...block, phase: block.phase ?? props.phase })
   const errors = view.files.reduce((total, file) => total + (file.errors ?? 0), 0)
   const warnings = view.files.reduce((total, file) => total + (file.warnings ?? 0), 0)
+  const state = stateColor(view.ok)
   const badge =
     view.ok === null
       ? tr(t, 'cardRunning', 'running')
@@ -253,66 +286,90 @@ export function FormatGateCard(props: {
         : tr(t, 'cardBlocked', 'blocked')
   const header = createElement(
     'div',
-    { style: { alignItems: 'baseline', display: 'flex', gap: 8, marginBottom: view.files.length > 0 ? 6 : 0 } },
-    createElement('strong', { key: 'title' }, tr(t, 'cardTitle', 'format gate')),
-    chip(badge, stateColor(view.ok), 'badge'),
-    view.files.length > 0
-      ? createElement(
-          'span',
-          { key: 'counts', style: { display: 'flex', gap: 6, opacity: 0.85 } },
-          createElement('span', null, String(view.files.length) + ' ' + tr(t, 'cardFiles', 'file(s)')),
-          createElement(
-            'span',
-            { key: 'errors', style: { color: errors > 0 ? DANGER : MUTED } },
-            String(errors) + ' ' + tr(t, 'cardErrors', 'error(s)'),
-          ),
-          createElement(
-            'span',
-            { key: 'warnings', style: { color: warnings > 0 ? WARNING : MUTED } },
-            String(warnings) + ' ' + tr(t, 'cardWarnings', 'warning(s)'),
-          ),
-        )
-      : null,
+    { style: { alignItems: 'center', display: 'flex', gap: 8 } },
+    createElement(
+      'strong',
+      { key: 'title', style: { fontSize: 12.5, letterSpacing: 0.2 } },
+      tr(t, 'cardTitle', 'format gate'),
+    ),
+    chip(badge, state, 'badge', true),
+    createElement(
+      'span',
+      { key: 'counts', style: { display: 'flex', gap: 10, marginLeft: 'auto' } },
+      createElement(
+        'span',
+        { style: { opacity: 0.75 } },
+        String(view.files.length) + ' ' + tr(t, 'cardFiles', 'file(s)'),
+      ),
+      createElement(
+        'span',
+        { key: 'errors', style: { color: errors > 0 ? DANGER : MUTED } },
+        String(errors) + ' ' + tr(t, 'cardErrors', 'error(s)'),
+      ),
+      createElement(
+        'span',
+        { key: 'warnings', style: { color: warnings > 0 ? WARNING : MUTED } },
+        String(warnings) + ' ' + tr(t, 'cardWarnings', 'warning(s)'),
+      ),
+    ),
+  )
+  const rows = view.files.map((file) =>
+    createElement(
+      'div',
+      { key: file.path ?? file.language, style: { display: 'grid', gap: 3, paddingTop: 8 } },
+      fileHeading(file, t),
+      ...findingLines(file, t),
+    ),
   )
   const pending =
     view.pendingPaths.length > 0
       ? createElement(
           'div',
           {
-            style: { opacity: 0.75, fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)' },
+            style: {
+              fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
+              fontSize: 11.5,
+              opacity: 0.75,
+              paddingTop: 6,
+            },
           },
           view.pendingPaths.join(', '),
         )
       : null
-  const rows = view.files.map((file) =>
-    createElement(
-      'div',
-      { key: file.path ?? file.language, style: { marginTop: 6 } },
-      fileHeading(file, t),
-      ...findingLines(file, t),
-    ),
-  )
   const fallback =
     view.fallbackText !== null
-      ? createElement('pre', { style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, view.fallbackText)
+      ? createElement(
+          'pre',
+          { style: { fontSize: 11.5, margin: '6px 0 0', whiteSpace: 'pre-wrap' } },
+          view.fallbackText,
+        )
       : null
   return createElement(
     'div',
     {
       style: {
-        border: '2px solid ' + stateColor(view.ok),
-        borderRadius: 8,
+        background: 'var(--dsw-alias-card-fill, transparent)',
+        border: '1px solid ' + state,
+        borderLeft: '3px solid ' + state,
+        borderRadius: 'var(--dsw-radius-md, 12px)',
+        boxSizing: 'border-box',
+        color: 'var(--dsw-alias-label-primary, inherit)',
+        display: 'grid',
         fontSize: 12,
-        padding: '8px 10px',
+        maxWidth: 640,
+        padding: '10px 14px',
+        width: '100%',
       },
     },
     header,
+    view.files.length > 0
+      ? createElement('div', { style: { borderTop: '1px solid var(--dsw-alias-border-l1, #30363d)', marginTop: 8 } })
+      : null,
     pending,
     ...rows,
     fallback,
   )
 }
-
 /** Snapshot shape the settings mirror publishes for one namespace. */
 interface SettingsSnapshot {
   readonly status?: string
