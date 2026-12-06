@@ -68,7 +68,8 @@ if (update) {
       const png = join(assets, name + '.png')
       const result = spawnSync(executable, [
         '--headless=new', '--disable-gpu', '--hide-scrollbars',
-        '--window-size=' + (name.startsWith('preview-card-themes') ? '1660,300' : name.startsWith('preview-settings') ? '1040,1750' : '820,300'),
+        '--window-size=' + (name.startsWith('preview-card') ? '780,190' : '1040,1750'),
+        '--force-device-scale-factor=2',
         '--screenshot=' + png,
         pathToFileURL(join(assets, name + '.html')).href,
       ], { stdio: 'inherit' })

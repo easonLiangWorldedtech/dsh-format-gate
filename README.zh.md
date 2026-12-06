@@ -8,7 +8,9 @@
 
 ## 截圖
 
-![format_gate 呼叫渲染成的工具卡片，左深色、右淺色](docs/assets/preview-card-themes.zh.png)
+![淺色主題下的 format_gate 工具卡片](docs/assets/preview-card-light.zh.png)
+
+![深色主題下的 format_gate 工具卡片](docs/assets/preview-card-dark.zh.png)
 
 ## 功能
 
