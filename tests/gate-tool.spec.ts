@@ -67,6 +67,7 @@ describe('format_gate', () => {
     expect(finding?.line).toBe(1)
     expect(report.files[0]?.excerpt?.[0]).toMatchObject({ start: 1, line: 1 })
     expect(report.files[0]?.excerpt?.[0]?.lines.join('\n')).toContain('a: 1 c: 3')
+    expect(JSON.stringify(report.files[0])).not.toContain('excerpt')
   })
 
   it('reports a clean markdown file', async () => {
