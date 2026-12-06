@@ -135,6 +135,10 @@ npm run e2e:card     # gate fixtures end to end and capture the rendered card
 
 GitHub Actions runs `npm ci`, `npm run build`, `npm test` (the four gates plus the suite), and `npm run typecheck` on Ubuntu and Windows for every push to `main` and every pull request. `Publish` runs `npm publish --provenance` when a release is published, reading `NPM_TOKEN`.
 
+## Contributing
+
+Issues and pull requests are welcome from anyone: fork the repository, open a pull request, and let CI (the four gates, 78 tests, and the e2e card capture) finish. `main` is protected: a merge needs a pull request plus a green `check (ubuntu-latest)` and `check (windows-latest)`, force pushes and deletions are blocked, and only collaborators with write access can merge.
+
 ## License
 
 MIT
