@@ -169,7 +169,8 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
   const files = data.files
   const errors = files.reduce((total, file) => total + file.errors, 0)
   const warnings = files.reduce((total, file) => total + file.warnings, 0)
-  const state = errors > 0 ? DANGER : warnings > 0 ? WARNING : SUCCESS
+  const warningOnly = errors === 0 && warnings > 0
+  const state = errors > 0 ? DANGER : warningOnly ? WARNING : SUCCESS
   const text = (key: FormatGateLocaleKey, fallback: string): string => (t === undefined ? fallback : t(key))
   const header = createElement(
     'div',
@@ -179,7 +180,7 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
       { key: 'title', style: { fontSize: 12.5, letterSpacing: 0.2 } },
       text('cardTitle', 'format gate'),
     ),
-    chip(errors > 0 ? text('cardBlocked', 'blocked') : text('cardOk', 'ok'), state, 'badge', true),
+    chip(errors > 0 ? text('cardBlocked', 'blocked') : warningOnly ? text('warn', 'warn') : text('cardOk', 'ok'), state, 'badge', true),
     createElement(
       'span',
       { key: 'counts', style: { display: 'flex', gap: 10, marginLeft: 'auto' } },

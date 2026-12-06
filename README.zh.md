@@ -12,13 +12,13 @@
   <tr><th></th><th>淺色</th><th>深色</th></tr>
   <tr>
     <td>執行時卡片</td>
-    <td><img src="docs/assets/preview-runtime-light-v4.zh.png" width="360" alt="執行時卡片，淺色"></td>
-    <td><img src="docs/assets/preview-runtime-dark-v4.zh.png" width="360" alt="執行時卡片，深色"></td>
+    <td><img src="docs/assets/preview-runtime-light-v5.zh.png" width="360" alt="執行時卡片，淺色"></td>
+    <td><img src="docs/assets/preview-runtime-dark-v5.zh.png" width="360" alt="執行時卡片，深色"></td>
   </tr>
   <tr>
     <td>回合摘要卡片</td>
-    <td><img src="docs/assets/preview-summary-light-v4.zh.png" width="360" alt="回合摘要卡片，淺色"></td>
-    <td><img src="docs/assets/preview-summary-dark-v4.zh.png" width="360" alt="回合摘要卡片，深色"></td>
+    <td><img src="docs/assets/preview-summary-light-v5.zh.png" width="360" alt="回合摘要卡片，淺色"></td>
+    <td><img src="docs/assets/preview-summary-dark-v5.zh.png" width="360" alt="回合摘要卡片，深色"></td>
   </tr>
 </table>
 

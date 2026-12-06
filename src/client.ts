@@ -253,15 +253,26 @@ export function FormatGateCard(props: {
   const view = cardView({ ...block, phase: block.phase ?? props.phase })
   const errors = view.files.reduce((total, file) => total + (file.errors ?? 0), 0)
   const warnings = view.files.reduce((total, file) => total + (file.warnings ?? 0), 0)
-  const state = stateColor(view.ok)
-  const badge =
-    view.failed
-      ? tr(t, 'cardError', 'error')
-      : view.ok === null
+  const failed = view.failed === true
+  const warningOnly = view.ok === true && warnings > 0
+  const state = failed
+    ? DANGER
+    : view.ok === null
+      ? MUTED
+      : view.ok === false
+        ? DANGER
+        : warningOnly
+          ? WARNING
+          : SUCCESS
+  const badge = failed
+    ? tr(t, 'cardError', 'error')
+    : view.ok === null
       ? tr(t, 'cardRunning', 'running')
-      : view.ok
-        ? tr(t, 'cardOk', 'ok')
-        : tr(t, 'cardBlocked', 'blocked')
+      : view.ok === false
+        ? tr(t, 'cardBlocked', 'blocked')
+        : warningOnly
+          ? tr(t, 'warn', 'warn')
+          : tr(t, 'cardOk', 'ok')
   const header = createElement(
     'div',
     { style: { alignItems: 'center', display: 'flex', gap: 8 } },
@@ -326,7 +337,7 @@ export function FormatGateCard(props: {
     'div',
     {
       'data-format-gate-card': 'card',
-      'data-format-gate-state': view.failed ? 'error' : view.ok === null ? 'running' : view.ok ? 'ok' : 'blocked',
+      'data-format-gate-state': failed ? 'error' : view.ok === null ? 'running' : view.ok === false ? 'blocked' : warningOnly ? 'warn' : 'ok',
       style: {
         background: 'var(--dsw-alias-card-fill, transparent)',
         border: '1px solid ' + state,
@@ -1057,4 +1068,3 @@ export function apply(ctx: Context): void {
     console.error('[dsh-format-gate] client apply failed', error)
   }
 }
-
