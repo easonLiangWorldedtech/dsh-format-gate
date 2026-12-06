@@ -8,17 +8,45 @@
 
 ## 截圖
 
+### 執行時卡片
+
 <table>
   <tr><th></th><th>淺色</th><th>深色</th></tr>
   <tr>
-    <td>執行時卡片</td>
-    <td><img src="docs/assets/preview-runtime-light-v5.zh.png" width="360" alt="執行時卡片，淺色"></td>
-    <td><img src="docs/assets/preview-runtime-dark-v5.zh.png" width="360" alt="執行時卡片，深色"></td>
+    <td>已阻止：1 個錯誤、1 個警告</td>
+    <td><img src="docs/assets/preview-runtime-blocked-light-v6.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-runtime-blocked-dark-v6.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, dark"></td>
   </tr>
   <tr>
-    <td>回合摘要卡片</td>
-    <td><img src="docs/assets/preview-summary-light-v5.zh.png" width="360" alt="回合摘要卡片，淺色"></td>
-    <td><img src="docs/assets/preview-summary-dark-v5.zh.png" width="360" alt="回合摘要卡片，深色"></td>
+    <td>僅警告：0 個錯誤、1 個警告</td>
+    <td><img src="docs/assets/preview-runtime-warn-light-v6.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-runtime-warn-dark-v6.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, dark"></td>
+  </tr>
+  <tr>
+    <td>全部通過</td>
+    <td><img src="docs/assets/preview-runtime-ok-light-v6.zh.png" width="360" alt="全部通過, light"></td>
+    <td><img src="docs/assets/preview-runtime-ok-dark-v6.zh.png" width="360" alt="全部通過, dark"></td>
+  </tr>
+</table>
+
+### 回合摘要卡片
+
+<table>
+  <tr><th></th><th>淺色</th><th>深色</th></tr>
+  <tr>
+    <td>已阻止：1 個錯誤、1 個警告</td>
+    <td><img src="docs/assets/preview-summary-blocked-light-v6.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-summary-blocked-dark-v6.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, dark"></td>
+  </tr>
+  <tr>
+    <td>僅警告：0 個錯誤、1 個警告</td>
+    <td><img src="docs/assets/preview-summary-warn-light-v6.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-summary-warn-dark-v6.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, dark"></td>
+  </tr>
+  <tr>
+    <td>全部通過</td>
+    <td><img src="docs/assets/preview-summary-ok-light-v6.zh.png" width="360" alt="全部通過, light"></td>
+    <td><img src="docs/assets/preview-summary-ok-dark-v6.zh.png" width="360" alt="全部通過, dark"></td>
   </tr>
 </table>
 

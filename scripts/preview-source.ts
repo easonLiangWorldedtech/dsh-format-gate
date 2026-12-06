@@ -74,38 +74,35 @@ const form = {
   mutate: async () => true,
 }
 
-const cardRecord = {
-  phase: 'result',
-  meta: {
-    ok: false,
-    files: [
-      {
-        path: 'src/app.ts',
-        language: 'typescript',
-        status: 'ok',
-        errors: 1,
-        warnings: 0,
-        formatted: true,
-        changed: true,
-        excerpt: [{ start: 11, line: 12, column: 8, length: 1, lines: ['export const probe = {', '  a: 1 c: 3,', '}'] }],
-        findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }],
-      },
-      {
-        path: 'docs/guide.md',
-        language: 'markdown',
-        status: 'ok',
-        errors: 0,
-        warnings: 1,
-        formatted: false,
-        changed: false,
-        excerpt: [{ start: 3, line: 4, column: 26, length: 3, lines: ['', 'line with trailing spaces   ', ''] }],
-        findings: [{ rule: 'md-trailing-whitespace', severity: 'warn', line: 4, message: 'trailing whitespace' }],
-      },
-      { path: 'docs/clean.md', language: 'markdown', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, excerpt: [], findings: [] },
-    ],
-  },
-  content: [],
+const errorFile = {
+  path: 'src/app.ts',
+  language: 'typescript',
+  status: 'ok',
+  errors: 1,
+  warnings: 0,
+  formatted: true,
+  changed: true,
+  excerpt: [{ start: 11, line: 12, column: 8, length: 1, lines: ['export const probe = {', '  a: 1 c: 3,', '}'] }],
+  findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }],
 }
+const warnFile = {
+  path: 'docs/guide.md',
+  language: 'markdown',
+  status: 'ok',
+  errors: 0,
+  warnings: 1,
+  formatted: false,
+  changed: false,
+  excerpt: [{ start: 3, line: 4, column: 26, length: 3, lines: ['', 'line with trailing spaces   ', ''] }],
+  findings: [{ rule: 'md-trailing-whitespace', severity: 'warn', line: 4, message: 'trailing whitespace' }],
+}
+const cleanFile = { path: 'docs/clean.md', language: 'markdown', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, excerpt: [], findings: [] }
+const cleanFile2 = { path: 'src/clean.ts', language: 'typescript', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, excerpt: [], findings: [] }
+const DATASETS = {
+  blocked: { ok: false, files: [errorFile, warnFile, cleanFile] },
+  warn: { ok: true, files: [warnFile, cleanFile] },
+  ok: { ok: true, files: [cleanFile, cleanFile2] },
+} as const
 
 function page(title: string, body: string, width: number, theme: 'dark' | 'light'): string {
   return [
@@ -145,12 +142,19 @@ function page(title: string, body: string, width: number, theme: 'dark' | 'light
  * @param target - which card to render.
  * @returns the HTML document.
  */
-function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string, target: 'tool' | 'turn'): string {
+function cardPage(
+  theme: 'dark' | 'light',
+  translate: (key: Key) => string,
+  target: 'tool' | 'turn',
+  state: 'blocked' | 'warn' | 'ok',
+): string {
   const openFile = (): void => undefined
+  const dataset = DATASETS[state]
+  const record = { phase: 'result', meta: { gate: 'format-gate', ok: dataset.ok, files: dataset.files }, content: [] }
   const toolCard = renderToStaticMarkup(
-    createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: translate, openFile }),
+    createElement(FormatGateCard, { phase: 'result', block: record, t: translate, openFile }),
   )
-  const turnData = { files: cardRecord.meta.files }
+  const turnData = { files: dataset.files }
   const owner = {
     turn: { data: { get: (key: string) => (key === 'formatGate' ? turnData : undefined) } },
     seq: 1,
@@ -176,14 +180,16 @@ function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string, targ
  * @returns the two HTML documents keyed by output name.
  */
 export function renderPreview(): Record<string, string> {
-  return {
-    'preview-runtime-light-v5': cardPage('light', tEn, 'tool'),
-    'preview-runtime-dark-v5': cardPage('dark', tEn, 'tool'),
-    'preview-runtime-light-v5.zh': cardPage('light', tZh, 'tool'),
-    'preview-runtime-dark-v5.zh': cardPage('dark', tZh, 'tool'),
-    'preview-summary-light-v5': cardPage('light', tEn, 'turn'),
-    'preview-summary-dark-v5': cardPage('dark', tEn, 'turn'),
-    'preview-summary-light-v5.zh': cardPage('light', tZh, 'turn'),
-    'preview-summary-dark-v5.zh': cardPage('dark', tZh, 'turn'),
+  const out: Record<string, string> = {}
+  for (const state of ['blocked', 'warn', 'ok'] as const) {
+    for (const target of ['runtime', 'summary'] as const) {
+      for (const theme of ['light', 'dark'] as const) {
+        const name = 'preview-' + target + '-' + state + '-' + theme + '-v6'
+        const kind = target === 'runtime' ? 'tool' : 'turn'
+        out[name] = cardPage(theme, tEn, kind, state)
+        out[name + '.zh'] = cardPage(theme, tZh, kind, state)
+      }
+    }
   }
+  return out
 }
