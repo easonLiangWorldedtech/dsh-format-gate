@@ -2,13 +2,14 @@
  * Render the README previews and gate them against the committed copies.
  *
  * `--check` (default) renders and fails when a committed document differs; `--update` rewrites
- * the documents and, when a Chromium browser is present, their PNG screenshots.
+ * the documents and, when a Chromium browser is present, captures each card with even padding.
  */
 
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
+import { captureElement, findBrowser } from './live-capture.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const assets = join(root, 'docs', 'assets')
@@ -28,20 +29,6 @@ await build({
 const { renderPreview } = await import(pathToFileURL(temporary).href)
 const rendered = renderPreview()
 mkdirSync(assets, { recursive: true })
-
-const BINARIES = [
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-]
-
-function browser() {
-  return BINARIES.find((candidate) => existsSync(candidate))
-}
 
 let failed = false
 for (const [name, html] of Object.entries(rendered)) {
@@ -63,21 +50,13 @@ for (const [name, html] of Object.entries(rendered)) {
 }
 
 if (update) {
-  const executable = browser()
-  if (executable === undefined) {
+  if (findBrowser() === undefined) {
     console.warn('no Chromium browser found; HTML documents updated without screenshots')
   } else {
-    const { spawnSync } = await import('node:child_process')
     for (const name of Object.keys(rendered)) {
       const png = join(assets, name + '.png')
-      const result = spawnSync(executable, [
-        '--headless=new', '--disable-gpu', '--hide-scrollbars',
-        '--window-size=' + (name.startsWith('preview-card') ? '700,158' : '1040,1750'),
-        '--force-device-scale-factor=2',
-        '--screenshot=' + png,
-        pathToFileURL(join(assets, name + '.html')).href,
-      ], { stdio: 'inherit' })
-      if (result.status !== 0) console.warn('screenshot failed for ' + name)
+      const captured = await captureElement(pathToFileURL(join(assets, name + '.html')).href, { out: png, padding: 14, scale: 2 })
+      console.log('captured ' + captured.path + ' (' + captured.width + 'x' + captured.height + ' at 2x)')
     }
   }
 }
