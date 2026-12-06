@@ -14,18 +14,18 @@
   <tr><th></th><th>淺色</th><th>深色</th></tr>
   <tr>
     <td>已阻止：1 個錯誤、1 個警告</td>
-    <td><img src="docs/assets/preview-runtime-blocked-light-v7.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, light"></td>
-    <td><img src="docs/assets/preview-runtime-blocked-dark-v7.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, dark"></td>
+    <td><img src="docs/assets/preview-runtime-blocked-light-v8.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-runtime-blocked-dark-v8.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, dark"></td>
   </tr>
   <tr>
     <td>僅警告：0 個錯誤、1 個警告</td>
-    <td><img src="docs/assets/preview-runtime-warn-light-v7.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, light"></td>
-    <td><img src="docs/assets/preview-runtime-warn-dark-v7.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, dark"></td>
+    <td><img src="docs/assets/preview-runtime-warn-light-v8.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-runtime-warn-dark-v8.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, dark"></td>
   </tr>
   <tr>
     <td>全部通過</td>
-    <td><img src="docs/assets/preview-runtime-ok-light-v7.zh.png" width="360" alt="全部通過, light"></td>
-    <td><img src="docs/assets/preview-runtime-ok-dark-v7.zh.png" width="360" alt="全部通過, dark"></td>
+    <td><img src="docs/assets/preview-runtime-ok-light-v8.zh.png" width="360" alt="全部通過, light"></td>
+    <td><img src="docs/assets/preview-runtime-ok-dark-v8.zh.png" width="360" alt="全部通過, dark"></td>
   </tr>
 </table>
 
@@ -35,18 +35,18 @@
   <tr><th></th><th>淺色</th><th>深色</th></tr>
   <tr>
     <td>已阻止：1 個錯誤、1 個警告</td>
-    <td><img src="docs/assets/preview-summary-blocked-light-v7.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, light"></td>
-    <td><img src="docs/assets/preview-summary-blocked-dark-v7.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, dark"></td>
+    <td><img src="docs/assets/preview-summary-blocked-light-v8.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-summary-blocked-dark-v8.zh.png" width="360" alt="已阻止：1 個錯誤、1 個警告, dark"></td>
   </tr>
   <tr>
     <td>僅警告：0 個錯誤、1 個警告</td>
-    <td><img src="docs/assets/preview-summary-warn-light-v7.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, light"></td>
-    <td><img src="docs/assets/preview-summary-warn-dark-v7.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, dark"></td>
+    <td><img src="docs/assets/preview-summary-warn-light-v8.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, light"></td>
+    <td><img src="docs/assets/preview-summary-warn-dark-v8.zh.png" width="360" alt="僅警告：0 個錯誤、1 個警告, dark"></td>
   </tr>
   <tr>
     <td>全部通過</td>
-    <td><img src="docs/assets/preview-summary-ok-light-v7.zh.png" width="360" alt="全部通過, light"></td>
-    <td><img src="docs/assets/preview-summary-ok-dark-v7.zh.png" width="360" alt="全部通過, dark"></td>
+    <td><img src="docs/assets/preview-summary-ok-light-v8.zh.png" width="360" alt="全部通過, light"></td>
+    <td><img src="docs/assets/preview-summary-ok-dark-v8.zh.png" width="360" alt="全部通過, dark"></td>
   </tr>
 </table>
 

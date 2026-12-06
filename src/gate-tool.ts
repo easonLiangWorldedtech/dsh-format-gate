@@ -89,21 +89,28 @@ function excerptOf(source: string | undefined, findings: Finding[]): Excerpt[] {
   if (source === undefined) return []
   const rows = source.split('\n')
   const windows: Excerpt[] = []
+  const byLine = new Map<number, Excerpt>()
   for (const finding of findings) {
     if (finding.line === undefined || finding.line < 1) continue
     const index = finding.line - 1
     if (index >= rows.length) continue
+    const range = { column: finding.column ?? 1, ...finding.length === undefined ? {} : { length: finding.length }, severity: finding.severity }
+    const existing = byLine.get(finding.line)
+    if (existing !== undefined) {
+      existing.ranges.push(range)
+      continue
+    }
+    if (byLine.size >= 3) continue
     const start = Math.max(0, index - 1)
     const end = Math.min(rows.length, index + 2)
-    windows.push({
+    byLine.set(finding.line, {
       start: start + 1,
       line: finding.line,
-      ...finding.column === undefined ? {} : { column: finding.column },
-      ...finding.length === undefined ? {} : { length: finding.length },
+      ranges: [range],
       lines: rows.slice(start, end).map((row) => (row.length > 160 ? row.slice(0, 157) + '…' : row)),
     })
-    if (windows.length === 3) break
   }
+  windows.push(...[...byLine.values()])
   return windows
 }
 
@@ -187,8 +194,18 @@ export function buildGateTool(runtime: Runtime) {
                       rule: { type: 'string' },
                       severity: { type: 'string' },
                       line: { type: 'number' },
-                      column: { type: 'number' },
-                      length: { type: 'number' },
+                      ranges: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          additionalProperties: false,
+                          properties: {
+                            column: { type: 'number' },
+                            length: { type: 'number' },
+                            severity: { type: 'string' },
+                          },
+                        },
+                      },
                       message: { type: 'string' },
                     },
                   },

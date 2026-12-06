@@ -40,8 +40,9 @@ function slice(report: GateReport, rule: string): string {
   expect(window).toBeDefined()
   const offset = finding.line! - window.start
   const source = window.lines[offset]!
-  const column = (window.column ?? 1) - 1
-  return source.slice(column, column + (window.length ?? 1))
+  const range = (window.ranges ?? [])[0]!
+  const column = range.column - 1
+  return source.slice(column, column + (range.length ?? 1))
 }
 
 describe('excerpt ranges point at the offending text', () => {
@@ -57,6 +58,21 @@ describe('excerpt ranges point at the offending text', () => {
     const report = await gated('# 標題\n\n中文行尾空白   \n', 'cjk.md')
     expect(slice(report, 'md-trailing-whitespace')).toBe('   ')
   })
+  it('keeps every range when one line has two findings', async () => {
+    const nbsp = String.fromCharCode(0x00a0)
+    const report = await gated('# t\n\nline with' + nbsp + 'nbsp and trailing   \n', 'mixed.md')
+    const file = report.files[0]!
+    const lines = new Set((file.excerpt ?? []).map((entry) => entry.line))
+    expect(lines.size).toBe(1)
+    const window = (file.excerpt ?? [])[0]!
+    const ranges = window.ranges ?? []
+    expect(ranges.length).toBe(2)
+    const source = window.lines[window.line - window.start] ?? ''
+    const slices = ranges.map((range) => source.slice(range.column - 1, range.column - 1 + (range.length ?? 1)))
+    expect(slices).toContain('\u00a0')
+    expect(slices).toContain('   ')
+  })
+
   it('points at a tab indentation column', async () => {
     const report = await gated('a:\n\tb: 1\n', 'tabs.yaml')
     expect(slice(report, 'yaml-tab-indent')).toBe('\t')

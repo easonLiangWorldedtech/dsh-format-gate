@@ -85,9 +85,11 @@ try {
     const window = (file.excerpt ?? []).find((entry) => entry.line === finding.line)
     if (window === undefined) throw new Error('missing excerpt for ' + rule)
     const source = window.lines[finding.line - window.start]
-    const column = window.column ?? finding.column
+    const range = (window.ranges ?? [])[0]
+    const column = range?.column ?? finding.column
     if (column === undefined) throw new Error('missing column for ' + rule)
-    return { source, column, length: window.length ?? 1, slice: source.slice(column - 1, column - 1 + (window.length ?? 1)) }
+    const length = range?.length ?? 1
+    return { source, column, length, slice: source.slice(column - 1, column - 1 + length) }
   }
   const parseRange = rangeOf('broken.ts', 'js-parse')
   if (!/\S/.test(parseRange.slice)) throw new Error('parse range highlights whitespace: ' + JSON.stringify(parseRange.slice))

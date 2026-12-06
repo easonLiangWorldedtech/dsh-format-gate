@@ -75,13 +75,11 @@ function filesOf(event: unknown): TurnFile[] | undefined {
       const record = asRecord(window)
       const lines = Array.isArray(record?.lines) ? record.lines.filter((line): line is string => typeof line === 'string') : []
       if (record === undefined || typeof record.start !== 'number' || typeof record.line !== 'number') return []
-      return [{
-        start: record.start,
-        line: record.line,
-        lines,
-        ...typeof record.column === 'number' ? { column: record.column } : {},
-        ...typeof record.length === 'number' ? { length: record.length } : {},
-      }]
+      const ranges = Array.isArray(record.ranges) ? record.ranges.flatMap((range) => {
+        const value = asRecord(range)
+        return value === undefined || typeof value.column !== 'number' ? [] : [value]
+      }) : []
+      return [{ start: record.start, line: record.line, lines, ranges }]
     }) : []
     return [{
       path: file.path,
@@ -252,6 +250,7 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
         style: { color: MUTED, flex: '0 0 auto', fontSize: 11 },
       },
     )
+    const windows = new Set<number>()
     const summaryText = file.findings
       .map((finding) => (finding.rule ?? 'rule') + (finding.line === null || finding.line === undefined ? '' : ':' + String(finding.line)) + ' ' + (finding.message ?? ''))
       .join('\n')
@@ -259,10 +258,15 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
       'details',
       { key: file.path, 'data-format-gate-row': 'expandable', style: { display: 'grid', gap: 2, minWidth: 0 } },
       createElement('summary', { style: { alignItems: 'center', cursor: 'pointer', display: 'flex', gap: 6, listStyle: 'none', minWidth: 0, overflow: 'hidden' }, title: summaryText }, caret, label, statusChip, formatChip, counts, openButton),
-      ...file.findings.flatMap((finding, index) => [
-        ...codeWindowRows(file.excerpt, finding.line, finding.severity, 'line-' + String(index)),
-        findingRow(finding.rule, finding.line, finding.severity, finding.message ?? '', t, 'f-' + String(index)),
-      ]),
+      ...file.findings.flatMap((finding, index) => {
+        const line = typeof finding.line === 'number' ? finding.line : undefined
+        const first = line !== undefined && !windows.has(line)
+        if (line !== undefined && first) windows.add(line)
+        return [
+          ...first ? codeWindowRows(file.excerpt, line, finding.severity, 'line-' + String(line)) : [],
+          findingRow(finding.rule, finding.line, finding.severity, finding.message ?? '', t, 'f-' + String(index)),
+        ]
+      }),
     )
   })
   return createElement(

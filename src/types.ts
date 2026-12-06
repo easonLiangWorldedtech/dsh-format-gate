@@ -62,10 +62,8 @@ export type Excerpt = {
   lines: string[]
   /** Line number of the finding. */
   line: number
-  /** 1-based column of the offending range. */
-  column?: number
-  /** Codepoint length of the offending range. */
-  length?: number
+  /** Ranges reported on this line. */
+  ranges: { column: number; length?: number; severity?: Severity }[]
 }
 
 /** Per-file row of the canonical tool output. */

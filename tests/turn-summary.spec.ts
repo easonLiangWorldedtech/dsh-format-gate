@@ -27,10 +27,10 @@ describe('formatGateTurnDefinition', () => {
   it('keeps the excerpt range through the fold', () => {
     const call = { type: 'tool/call', seq: 3, data: { turn: 7, step: 1, callId: 'call-1', name: 'run_code', arguments: '{}' } }
     formatGateTurnDefinition.match(call as never)
-    const dispatch = { type: 'tool/ptc-dispatch', seq: 4, data: { rootCallId: 'call-1', parentCallId: 'call-1', subCallId: 's', name: 'format_gate', isError: false, content: '', meta: { gate: 'format-gate', ok: false, files: [{ path: 'a.ts', language: 'typescript', status: 'ok', errors: 1, warnings: 0, formatted: false, changed: false, findings: [{ rule: 'js-parse', severity: 'error', line: 2, message: 'x' }], excerpt: [{ start: 1, line: 2, column: 8, length: 1, lines: ['a', 'b', 'c'] }] }] } } }
+    const dispatch = { type: 'tool/ptc-dispatch', seq: 4, data: { rootCallId: 'call-1', parentCallId: 'call-1', subCallId: 's', name: 'format_gate', isError: false, content: '', meta: { gate: 'format-gate', ok: false, files: [{ path: 'a.ts', language: 'typescript', status: 'ok', errors: 1, warnings: 0, formatted: false, changed: false, findings: [{ rule: 'js-parse', severity: 'error', line: 2, message: 'x' }], excerpt: [{ start: 1, line: 2, ranges: [{ column: 8, length: 1, severity: 'error' }], lines: ['a', 'b', 'c'] }] }] } } }
     const started = (formatGateTurnDefinition.start as never as (c: unknown, m: unknown) => { turn: number; files: Map<string, unknown> })(context(undefined), { event: { type: 'turn/start', data: { turn: 7 } } })
-    const updated = (formatGateTurnDefinition.update as never as (c: unknown, m: unknown) => { files: Map<string, { excerpt: { column?: number; length?: number }[] }> })({ ...context(started), state: started }, { event: dispatch })
-    expect(updated.files.get('a.ts')?.excerpt[0]).toMatchObject({ column: 8, length: 1 })
+    const updated = (formatGateTurnDefinition.update as never as (c: unknown, m: unknown) => { files: Map<string, { excerpt: { ranges?: { column?: number; length?: number }[] }[] }> })({ ...context(started), state: started }, { event: dispatch })
+    expect(updated.files.get('a.ts')?.excerpt[0]?.ranges?.[0]).toMatchObject({ column: 8, length: 1 })
   })
 
   it('attributes a PTC dispatch result to the turn of its parent call', () => {
@@ -69,7 +69,7 @@ describe('FormatGateTurnSummary', () => {
   }) as unknown as Record<string, unknown>
 
   it('renders the turn summary', () => {
-    const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true, excerpt: [{ start: 11, line: 12, lines: ['export const probe = {', '  a: 1 c: 3', '}'] }], findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }] })]), t: undefined } as never))
+    const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true, excerpt: [{ start: 11, line: 12, ranges: [{ column: 8, length: 1, severity: 'error' }], lines: ['export const probe = {', '  a: 1 c: 3', '}'] }], findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }] })]), t: undefined } as never))
     expect(html).toContain('format gate')
     expect(html).toContain('blocked')
     expect(html).toContain('src/app.ts')
@@ -78,7 +78,7 @@ describe('FormatGateTurnSummary', () => {
     expect(html).toContain('<details')
     expect(html).toContain('js-parse:12')
     expect(html).toContain('expected')
-    expect(html).toContain('a: 1 c: 3')
+    expect(html).toContain('a: 1')
     expect(html).toContain('12 │')
   })
 

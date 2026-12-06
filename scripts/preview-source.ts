@@ -82,7 +82,7 @@ const errorFile = {
   warnings: 0,
   formatted: true,
   changed: true,
-  excerpt: [{ start: 11, line: 12, column: 8, length: 1, lines: ['export const probe = {', '  a: 1 c: 3,', '}'] }],
+  excerpt: [{ start: 11, line: 12, ranges: [{ column: 8, length: 1, severity: 'error' }], lines: ['export const probe = {', '  a: 1 c: 3,', '}'] }],
   findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }],
 }
 const warnFile = {
@@ -93,7 +93,7 @@ const warnFile = {
   warnings: 1,
   formatted: false,
   changed: false,
-  excerpt: [{ start: 3, line: 4, column: 26, length: 3, lines: ['', 'line with trailing spaces   ', ''] }],
+  excerpt: [{ start: 3, line: 4, ranges: [{ column: 26, length: 3, severity: 'warn' }], lines: ['', 'line with trailing spaces   ', ''] }],
   findings: [{ rule: 'md-trailing-whitespace', severity: 'warn', line: 4, message: 'trailing whitespace' }],
 }
 const cleanFile = { path: 'docs/clean.md', language: 'markdown', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, excerpt: [], findings: [] }
@@ -184,7 +184,7 @@ export function renderPreview(): Record<string, string> {
   for (const state of ['blocked', 'warn', 'ok'] as const) {
     for (const target of ['runtime', 'summary'] as const) {
       for (const theme of ['light', 'dark'] as const) {
-        const name = 'preview-' + target + '-' + state + '-' + theme + '-v7'
+        const name = 'preview-' + target + '-' + state + '-' + theme + '-v8'
         const kind = target === 'runtime' ? 'tool' : 'turn'
         out[name] = cardPage(theme, tEn, kind, state)
         out[name + '.zh'] = cardPage(theme, tZh, kind, state)

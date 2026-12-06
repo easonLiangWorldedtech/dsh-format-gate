@@ -220,10 +220,16 @@ function firstLineOf(file: CardFile): number | undefined {
  */
 function findingLines(file: CardFile, t: Translate | undefined): ReactElement[] {
   const findings = file.findings ?? []
-  const lines: ReactElement[] = findings.slice(0, 3).flatMap((finding, index) => [
-    ...codeWindowRows(file.excerpt, finding.line, finding.severity, 'win-' + String(index)),
-    findingRow(finding.rule, finding.line, finding.severity, finding.message ?? '', t, 'f-' + String(index)),
-  ])
+  const windows = new Set<number>()
+  const lines: ReactElement[] = findings.slice(0, 3).flatMap((finding, index) => {
+    const line = typeof finding.line === 'number' ? finding.line : undefined
+    const first = line !== undefined && !windows.has(line)
+    if (line !== undefined && first) windows.add(line)
+    return [
+      ...first ? codeWindowRows(file.excerpt, line, finding.severity, 'win-' + String(line)) : [],
+      findingRow(finding.rule, finding.line, finding.severity, finding.message ?? '', t, 'f-' + String(index)),
+    ]
+  })
   if (findings.length > 3) {
     lines.push(
       createElement(

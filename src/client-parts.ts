@@ -13,10 +13,8 @@ export interface CardExcerpt {
   readonly line?: number
   /** Source lines from `start`. */
   readonly lines?: readonly string[]
-  /** 1-based column of the offending range on `line`. */
-  readonly column?: number
-  /** Codepoint length of the offending range. */
-  readonly length?: number
+  /** Ranges reported on this line. */
+  readonly ranges?: readonly { readonly column?: number; readonly length?: number; readonly severity?: string }[]
 }
 
 /** Finding colour by severity. */
@@ -66,39 +64,65 @@ export function codeWindowRows(
         prefix + source,
       )
     }
-    const column = window.column
-    const length = window.length
-    const hasRange = column !== undefined && columnFits(source, column)
-    const before = hasRange ? source.slice(0, column! - 1) : ''
-    const segment = hasRange ? source.slice(column! - 1, column! - 1 + (length ?? 1)) : ''
-    const after = hasRange ? source.slice(column! - 1 + (length ?? 1)) : ''
-    const children: ReactNode = hasRange
-      ? [
-          prefix + before,
-          createElement(
-            'span',
-            {
-              key: 'hit',
-              style: {
-                background: tint,
-                borderRadius: 2,
-                color,
-                padding: '0 1px',
-              },
+    const ranges = (window.ranges ?? [])
+      .filter((range) => typeof range.column === 'number' && range.column >= 1)
+      .sort((left, right) => (left.column ?? 1) - (right.column ?? 1))
+    if (ranges.length === 0) {
+      return createElement(
+        'div',
+        {
+          key: keyPrefix + '-' + String(lineNumber),
+          style: {
+            borderLeft: '3px solid ' + color,
+            color,
+            paddingLeft: 6,
+            whiteSpace: 'pre-wrap',
+            wordBreak: 'break-word',
+          },
+        },
+        prefix + source,
+      )
+    }
+    const children: ReactNode[] = []
+    let cursor = 0
+    for (const range of ranges) {
+      const from = (range.column ?? 1) - 1
+      if (from > cursor) children.push(prefix + source.slice(cursor, from))
+      const length = range.length ?? 1
+      const segment = source.slice(from, from + length)
+      const rangeColor = severityColor(range.severity ?? severity)
+      const rangeTint = (range.severity ?? severity) === 'warn'
+        ? 'var(--dsw-static-amber-400, #f7ad31)'
+        : 'var(--dsw-static-red-400, #f25a5a)'
+      children.push(
+        createElement(
+          'span',
+          {
+            key: 'range-' + String(from),
+            style: {
+              background: 'color-mix(in srgb, ' + rangeTint + ' 32%, transparent)',
+              borderRadius: 2,
+              color: rangeColor,
+              padding: '0 1px',
             },
-            segment.length === 0 ? '␠' : segment,
-          ),
-          after,
-        ]
-      : prefix + source
+          },
+          segment.length === 0 ? '␠' : segment,
+        ),
+      )
+      cursor = from + length
+    }
+    if (cursor < source.length) children.push(source.slice(cursor))
+    const first = children[0]
+    if (typeof first === 'string') children[0] = prefix + first
+    else children.unshift(prefix)
     return createElement(
       'div',
       {
         key: keyPrefix + '-' + String(lineNumber),
         style: {
           borderLeft: '3px solid ' + color,
-          // Only the reported range is coloured; the rest of the line stays secondary.
-          color: hasRange ? 'var(--dsw-alias-label-secondary, #6e7781)' : color,
+          // Only the reported ranges are coloured; the rest of the line stays secondary.
+          color: 'var(--dsw-alias-label-secondary, #6e7781)',
           paddingLeft: 6,
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',
@@ -107,16 +131,6 @@ export function codeWindowRows(
       children,
     )
   })
-}
-
-/**
- * Whether a 1-based column lands inside the line.
- * @param source - line text.
- * @param column - 1-based column.
- * @returns true when the column can be highlighted.
- */
-function columnFits(source: string, column: number): boolean {
-  return column >= 1 && column <= source.length + 1
 }
 
 /**
