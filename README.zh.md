@@ -18,7 +18,7 @@
 - **隱藏字元檢查**：BOM、零寬字元、雙向控制字元、控制字元、不換行空格。
 - **工具呼叫閘門**：可拒絕 `write`／`edit` 呼叫，以及任何列於 `gate.tools` 的工具（MCP `write_file`、`str_replace_editor`、以 `kind: virtual` 處理的 `run_code`，或自訂參數映射），只要內容不符合規則就不執行。內嵌原始碼會在執行前解析，語法錯誤不會進入執行階段。
 - **寫入後格式化**：`write`／`edit` 成功後自動格式化已寫入的檔案，不需要 agent 另行操作。
-- **可擴充格式**：在設定中宣告自訂格式，或由其他插件註冊 adapter；內建格式包括 Markdown、YAML、JavaScript、TypeScript、JSON、JSONC、CSS、SCSS、Less、HTML、shell（`.sh`、`.bash`、`.zsh`）、PowerShell（`.ps1`、`.psm1`、`.psd1`）、批次檔（`.cmd`、`.bat`）。
+- **可擴充格式**：在 profile patch 的 `formats` 宣告自訂格式，或由其他插件註冊 adapter；內建格式包括 Markdown、YAML、JavaScript、TypeScript、JSON、JSONC、CSS、SCSS、Less、HTML、shell（`.sh`、`.bash`、`.zsh`）、PowerShell（`.ps1`、`.psm1`、`.psd1`）、批次檔（`.cmd`、`.bat`）。
 - **可設定開關**：執行時預設值，以及按 agent 預設、按模式（`plan`／`execute`）、按工作區的覆蓋。
 
 ## 安裝
@@ -50,7 +50,7 @@ bundle 會插入 `format-gate` 一列。它需要 DSH 的 tools 服務，並在�
 
 ## 自訂格式
 
-設定宣告的格式沿用 Prettier parser：
+設定宣告的格式（profile patch 的 `formats`）沿用 Prettier parser；設定頁的編輯器暫時隱藏，直至能驗證 parser 與副檔名：
 
 ```yaml
 - id: format-gate

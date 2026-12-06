@@ -18,7 +18,7 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 - **Hidden-character checks** — BOM, zero-width, bidi, control, and non-breaking-space characters.
 - **Tool-call gate** — optionally denies `write`/`edit` calls, plus any tool you list in `gate.tools` (MCP `write_file`, `str_replace_editor`, `run_code` through `kind: virtual`, or an explicit argument mapping), whose payload would fail the rules. Inline source is parsed before it runs, so a syntax error never reaches execution.
 - **Post-write formatting** — optionally formats the committed file after a successful `write`/`edit`, with no agent action.
-- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript, TypeScript, JSON, JSONC, CSS, SCSS, Less, HTML, shell (`.sh`, `.bash`, `.zsh`), PowerShell (`.ps1`, `.psm1`, `.psd1`), and batch (`.cmd`, `.bat`).
+- **Extensible formats** — declare custom formats in the profile patch (`formats`) or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript, TypeScript, JSON, JSONC, CSS, SCSS, Less, HTML, shell (`.sh`, `.bash`, `.zsh`), PowerShell (`.ps1`, `.psm1`, `.psd1`), and batch (`.cmd`, `.bat`).
 - **Configurable toggles** — runtime defaults plus per-preset, per-mode (`plan`/`execute`), and per-workspace overrides.
 
 ## Install
@@ -50,7 +50,7 @@ Full configuration, rule catalog, adapter contract, and scope precedence: [SPEC.
 
 ## Custom formats
 
-Config-declared formats reuse Prettier parsers:
+Config-declared formats (`formats` in the profile patch) reuse Prettier parsers; the settings editor for them is hidden until it validates parsers and extensions:
 
 ```yaml
 - id: format-gate
