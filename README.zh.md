@@ -8,9 +8,9 @@
 
 ## 截圖
 
-![淺色主題下的 format_gate 工具卡片](docs/assets/preview-card-light.zh.png)
+![淺色主題下的 format_gate 工具卡片](docs/assets/preview-card-light-2x.zh.png)
 
-![深色主題下的 format_gate 工具卡片](docs/assets/preview-card-dark.zh.png)
+![深色主題下的 format_gate 工具卡片](docs/assets/preview-card-dark-2x.zh.png)
 
 ## 功能
 
