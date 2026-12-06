@@ -24,9 +24,11 @@
 ## 安裝
 
 ```sh
-dsh plugin --profile <name> add <path-to-this-checkout>
+dsh plugin --profile <name> add dsh-format-gate
 dsh --profile <name> --dump-config   # shows the "# == dsh-format-gate" layer
 ```
+
+如使用原始碼 checkout，可改為 `dsh plugin --profile <name> add <path-to-this-checkout>` 或 `dsh plugin --profile <name> add git+https://github.com/easonLiangWorldedtech/dsh-format-gate`。
 
 bundle 會插入 `format-gate` 一列。它需要 DSH 的 tools 服務，並在存在時讀取 `workingDirectory` 與 `agentPresets`。
 
