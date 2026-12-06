@@ -162,7 +162,7 @@ export const Config = z.object({
   gate: z
     .object({
       onToolCalls: z.boolean().default(false),
-      formatOnWrite: z.boolean().default(false),
+      formatOnWrite: z.boolean().default(true),
       tools: z
         .array(
           z.union([
@@ -218,7 +218,7 @@ export const DEFAULT_CONFIG: RootConfig = {
   format: { enabled: true, printWidth: 80, tabWidth: 2, plugins: [] },
   gate: {
     onToolCalls: false,
-    formatOnWrite: false,
+    formatOnWrite: true,
     tools: ['write', 'edit'],
     on: { error: 'deny', warn: 'ignore' },
   },

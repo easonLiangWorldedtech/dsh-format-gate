@@ -10,6 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { RULE_CATALOG, SETTINGS_GROUPS } from './catalog.ts'
 import { DICTIONARIES, RULE_LABELS, type FormatGateLocaleKey } from './locales.ts'
+import { FormatGateTurnSummary, formatGateTurnDefinition } from './client-turn.ts'
 
 export const NS = 'formatGate' as const
 
@@ -1042,6 +1043,18 @@ export function apply(ctx: Context): void {
         FormatGateSettingsCard as unknown as ComponentType<never>,
       )
     })
+    // The chat surface is optional: a headless composition keeps the tool card only.
+    ctx.inject(['uiConversation'], (inner: Context & { uiConversation: { events: { register(definition: unknown): () => void } } }) => {
+      console.info('[dsh-format-gate] uiConversation ready')
+      inner.effect(() => inner.uiConversation.events.register(formatGateTurnDefinition))
+      inner.slots.inject('conversation.chat.turnTail', () =>
+        inner.slots.register(
+          { name: 'conversation.chat.turnTail', id: 'dsh-format-gate', locale: NS },
+          FormatGateTurnSummary as unknown as ComponentType<never>,
+        ),
+      )
+    })
+
     // The settings service may mount after this plugin, so wait for it instead of failing.
     ctx.inject(['configForms'], (inner: Context & { configForms: { get(ns: string): ConfigFormLike | undefined } }) => {
       console.info('[dsh-format-gate] configForms ready')

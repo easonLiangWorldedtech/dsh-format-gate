@@ -189,7 +189,7 @@ format:
   plugins: [] # prettier plugins, usually !!js(import(...))
 gate:
   onToolCalls: false # mount the pre-execute gate
-  formatOnWrite: false # mount the post-write formatter
+  formatOnWrite: true # mount the post-write formatter (default)
   tools: [write, edit]
   on: { error: deny, warn: ignore }
 scopes:
@@ -203,6 +203,10 @@ Only the root fields are validated by the loader schema; scope `config` objects 
 ### Settings form
 
 `maxFileBytes`, `rules`, `format`, `gate`, and `scopes` are declared `.volatile()`, so the Web settings page renders a `format-gate` form for them and every save is read on the next tool call or listener decision without remounting. `enabled`, `toolName`, and `formats` stay mount-time fields: change them in the profile patch (HMR remounts the plugin).
+
+## Turn summary card
+
+A client definition (`kind: 'formatGate'`) matches `turn/start` and every `tool/result` whose metadata carries `gate: 'format-gate'`, folds the files per path for that turn, and publishes turn-scoped data. The plugin registers one `conversation.chat.turnTail` entry, so the chat renders a compact summary under the closing assistant reply of that turn; a turn without format activity renders nothing. The summary derives from persisted results only, starts no new session event, and the registration is skipped when the chat service is absent.
 
 ## Web card
 

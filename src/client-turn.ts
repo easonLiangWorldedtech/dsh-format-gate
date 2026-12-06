@@ -1,0 +1,168 @@
+/** Turn-tail summary: one card under the closing reply of a turn with format_gate activity. @module dsh-format-gate/client-turn */
+
+import { createElement, type ReactElement } from 'react'
+import type { TurnTailOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
+import type { ConversationNodeDefinition } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { FormatGateLocaleKey } from './locales.ts'
+
+type Translate = (key: FormatGateLocaleKey) => string
+
+/** One file as the turn summary shows it. */
+export interface TurnFile {
+  /** Absolute path the tool reported. */
+  readonly path: string
+  /** Adapter id or `unknown`. */
+  readonly language: string
+  /** Per-file status. */
+  readonly status: string
+  /** Error finding count. */
+  readonly errors: number
+  /** Warning finding count. */
+  readonly warnings: number
+  /** Whether a formatter rewrote the file. */
+  readonly formatted: boolean
+  /** Whether the rewritten content differs. */
+  readonly changed: boolean
+  /** First findings, already capped by the Host. */
+  readonly findings: readonly { rule?: string; severity?: string; line?: number | null; message?: string }[]
+}
+
+/** Turn-scoped data published by the definition below. */
+export interface FormatGateTurnData {
+  /** Files touched in this turn, keyed by path later. */
+  readonly files: readonly TurnFile[]
+}
+
+declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
+  interface ConversationTurnDataMap {
+    /** format_gate results accumulated in this turn. */
+    formatGate: FormatGateTurnData
+  }
+}
+
+interface TurnState {
+  readonly turn: number
+  readonly files: ReadonlyMap<string, TurnFile>
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined
+}
+
+/**
+ * Read the format_gate metadata of one tool result event.
+ * @param event - session event.
+ * @returns the files, or undefined when the event is not ours.
+ */
+function filesOf(event: unknown): TurnFile[] | undefined {
+  const data = asRecord(asRecord(event)?.data)
+  const meta = asRecord(data?.meta)
+  if (meta?.gate !== 'format-gate') return undefined
+  const files = Array.isArray(meta.files) ? meta.files : []
+  return files.flatMap((entry) => {
+    const file = asRecord(entry)
+    if (file === undefined || typeof file.path !== 'string') return []
+    const findings = Array.isArray(file.findings) ? file.findings.flatMap((finding) => {
+      const record = asRecord(finding)
+      return record === undefined ? [] : [record]
+    }) : []
+    return [{
+      path: file.path,
+      language: typeof file.language === 'string' ? file.language : 'unknown',
+      status: typeof file.status === 'string' ? file.status : 'unknown',
+      errors: typeof file.errors === 'number' ? file.errors : 0,
+      warnings: typeof file.warnings === 'number' ? file.warnings : 0,
+      formatted: file.formatted === true,
+      changed: file.changed === true,
+      findings: findings as TurnFile['findings'],
+    }]
+  })
+}
+
+/** Turn state machine: starts at `turn/start`, folds every format_gate result of the turn. */
+export const formatGateTurnDefinition: ConversationNodeDefinition<TurnState> = {
+  kind: 'formatGate',
+  match: (event) => {
+    const record = asRecord(event)
+    if (record?.type === 'turn/start') {
+      const turn = asRecord(record.data)?.turn
+      return { id: String(turn), role: 'start' }
+    }
+    const files = filesOf(event)
+    if (files === undefined) return null
+    const turn = asRecord(record?.data)?.turn
+    return { id: String(turn), role: 'update' }
+  },
+  start: (_context, match) => ({
+    turn: Number(asRecord(asRecord(match)?.event)?.data ? asRecord(asRecord(asRecord(match)?.event)?.data)?.turn : 0) || 0,
+    files: new Map(),
+  }),
+  update: (context, match) => {
+    const files = filesOf(asRecord(match)?.event)
+    if (files === undefined) return context.state
+    const next = new Map(context.state.files)
+    for (const file of files) next.set(file.path, file)
+    return { ...context.state, files: next }
+  },
+  buildLocationData: (context, scope) => {
+    if (scope !== 'turn' || context.state === undefined || context.state.files.size === 0) return null
+    return {
+      kind: 'turn',
+      turn: context.state.turn,
+      key: 'formatGate',
+      value: { files: [...context.state.files.values()] },
+    } as never
+  },
+}
+
+/**
+ * Render the turn-tail card; nothing when the closing turn had no format_gate result.
+ * @param props - owner props of the closing turn plus the locale translator.
+ * @returns the summary card, or null.
+ */
+export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translate | undefined }): ReactElement | null {
+  const data = props.turn.data.get('formatGate')
+  if (data === undefined || data.files.length === 0) return null
+  const t = props.t
+  const files = data.files
+  const errors = files.reduce((total, file) => total + file.errors, 0)
+  const warnings = files.reduce((total, file) => total + file.warnings, 0)
+  const changed = files.filter((file) => file.changed).length
+  const state = errors > 0 ? 'var(--dsw-alias-state-error-primary, #c62828)' : warnings > 0 ? 'var(--dsw-alias-state-warn-primary, #ed6c02)' : 'var(--dsw-alias-state-success-primary, #2e7d32)'
+  const text = (key: FormatGateLocaleKey, fallback: string): string => (t === undefined ? fallback : t(key))
+  return createElement(
+    'div',
+    {
+      style: {
+        background: 'var(--dsw-alias-card-fill, transparent)',
+        border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+        borderLeft: '3px solid ' + state,
+        borderRadius: 'var(--dsw-radius-md, 12px)',
+        color: 'var(--dsw-alias-label-primary, inherit)',
+        display: 'grid',
+        fontSize: 12,
+        gap: 4,
+        marginTop: 8,
+        padding: '8px 12px',
+      },
+    },
+    createElement(
+      'div',
+      { style: { alignItems: 'center', display: 'flex', gap: 8 } },
+      createElement('strong', null, text('turnSummary', 'format gate · this turn')),
+      createElement('span', { style: { marginLeft: 'auto', opacity: 0.8 } },
+        String(files.length) + ' ' + text('cardFiles', 'file(s)') + ' · ' +
+        String(errors) + ' ' + text('cardErrors', 'error(s)') + ' · ' +
+        String(warnings) + ' ' + text('cardWarnings', 'warning(s)') +
+        (changed === 0 ? '' : ' · ' + String(changed) + ' ' + text('cardFormattedChanged', 'formatted, changed'))),
+    ),
+    ...data.files.slice(0, 8).map((file) =>
+      createElement(
+        'div',
+        { key: file.path, style: { alignItems: 'baseline', display: 'flex', gap: 6, minWidth: 0 } },
+        createElement('span', { style: { fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, file.path),
+        createElement('span', { style: { color: file.errors > 0 ? 'var(--dsw-alias-state-error-primary, #c62828)' : 'var(--dsw-alias-label-secondary, #6e7781)', marginLeft: 'auto' } }, String(file.errors) + 'E ' + String(file.warnings) + 'W'),
+      ),
+    ),
+  )
+}

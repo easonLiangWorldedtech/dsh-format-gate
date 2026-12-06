@@ -91,6 +91,7 @@ function renderReport(value: GateReport): ContentBlock[] {
  */
 export function buildCardMeta(report: GateReport) {
   return {
+    gate: 'format-gate' as const,
     files: report.files.map((file) => ({
       path: file.path,
       language: file.language,
