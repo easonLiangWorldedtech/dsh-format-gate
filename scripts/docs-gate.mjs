@@ -5,7 +5,7 @@
  * relative Markdown links resolve.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -56,6 +56,14 @@ for (const stem of PAIRS) {
     const right = count(chinese, pattern)
     if (left !== right) problems.push(stem + ': ' + label + ' count ' + left + ' (en) vs ' + right + ' (zh)')
   }
+}
+
+const releaseDir = join(root, 'docs', 'releases')
+for (const name of readdirSync(releaseDir).filter((entry) => /^v\d+\.\d+\.\d+\.md$/.test(entry))) {
+  const source = readFileSync(join(releaseDir, name), 'utf8')
+  const marker = source.indexOf('## 中文')
+  if (marker < 0) problems.push('docs/releases/' + name + ': missing the Chinese section')
+  else if (source.slice(marker + 6).trim().length === 0) problems.push('docs/releases/' + name + ': empty Chinese section')
 }
 
 if (problems.length > 0) {
