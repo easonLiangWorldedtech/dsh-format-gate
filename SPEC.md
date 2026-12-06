@@ -1,5 +1,7 @@
 # dsh-format-gate — specification
 
+English | [中文](SPEC.zh.md)
+
 This document is the contract for the `dsh-format-gate` DSH bundle. The model-facing tool schema in [spec/tool.schema.json](spec/tool.schema.json) is generated from the registered definition; everything else here is normative prose. When this file and the code disagree, this file is the bug report target.
 
 ## Identity

@@ -1,5 +1,7 @@
 # dsh-format-gate
 
+English | [中文](README.zh.md)
+
 A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configured format, including hidden-character checks. The model runs gate and format through the `format_gate` tool; no shell command is needed.
 
 ## Screenshots
@@ -120,6 +122,7 @@ npm run visual       # compare the README previews with docs/assets
 npm run preview:update  # rewrite docs/assets HTML and PNG screenshots
 npm run style:check  # reject colours and fonts outside the DSH design tokens
 npm run tokens:sync  # refresh scripts/dsh-tokens.json from a DSH checkout
+npm run docs:check   # verify the English/Chinese doc pairs stay aligned
 ```
 
 ## License

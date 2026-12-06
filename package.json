@@ -1,6 +1,6 @@
 {
   "name": "dsh-format-gate",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "DSH bundle plugin that gates and auto-formats Markdown, YAML, and extensible formats, including hidden-character checks.",
   "type": "module",
   "license": "MIT",
@@ -11,7 +11,9 @@
     "cordis.patch.yml",
     "SPEC.md",
     "ROADMAP.md",
-    "docs/assets"
+    "docs/assets",
+    "SPEC.zh.md",
+    "ROADMAP.zh.md"
   ],
   "engines": {
     "node": ">=24.9.0",
@@ -34,10 +36,11 @@
     "prepublishOnly": "npm run build",
     "preview:update": "node scripts/preview.mjs --update",
     "visual": "node scripts/preview.mjs --check",
-    "pretest": "npm run visual && npm run style:check && npm run build:fresh",
+    "pretest": "npm run visual && npm run style:check && npm run build:fresh && npm run docs:check",
     "style:check": "node scripts/style-gate.mjs",
     "tokens:sync": "node scripts/sync-dsh-tokens.mjs",
-    "build:fresh": "node scripts/build-fresh.mjs"
+    "build:fresh": "node scripts/build-fresh.mjs",
+    "docs:check": "node scripts/docs-gate.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.0 <5.0.0",

@@ -1,0 +1,61 @@
+/**
+ * Docs gate: every maintained document keeps an English/Chinese pair that stays structurally aligned.
+ *
+ * Checks the pair set, the language switch line, heading counts, fenced blocks and tables, and that
+ * relative Markdown links resolve.
+ */
+
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)))
+const PAIRS = ['README', 'SPEC', 'ROADMAP']
+const problems = []
+
+const count = (source, pattern) => (source.match(pattern) ?? []).length
+
+function checkFile(name) {
+  const path = join(root, name)
+  if (!existsSync(path)) {
+    problems.push('missing ' + name)
+    return undefined
+  }
+  const source = readFileSync(path, 'utf8')
+  const fences = count(source, /^```/gm)
+  if (fences % 2 !== 0) problems.push(name + ': unbalanced code fence')
+  for (const match of source.matchAll(/\]\(([^)#][^)]*)\)/g)) {
+    const target = match[1]
+    if (/^[a-z]+:/i.test(target) || target.startsWith('<')) continue
+    const resolved = resolve(dirname(path), target.split('#')[0])
+    if (!existsSync(resolved)) problems.push(name + ': broken link ' + target)
+  }
+  return source
+}
+
+for (const stem of PAIRS) {
+  const english = checkFile(stem + '.md')
+  const chinese = checkFile(stem + '.zh.md')
+  if (english === undefined || chinese === undefined) continue
+  if (!english.includes('(' + stem + '.zh.md)')) problems.push(stem + '.md: missing link to ' + stem + '.zh.md')
+  if (!chinese.includes('(' + stem + '.md)')) problems.push(stem + '.zh.md: missing link to ' + stem + '.md')
+  const pairs = [
+    ['## ', /^## /gm],
+    ['### ', /^### /gm],
+    ['code fence', /^```/gm],
+    ['table separator', /^\| ---/gm],
+  ]
+  for (const [label, pattern] of pairs) {
+    const left = count(english, pattern)
+    const right = count(chinese, pattern)
+    if (left !== right) problems.push(stem + ': ' + label + ' count ' + left + ' (en) vs ' + right + ' (zh)')
+  }
+}
+
+if (problems.length > 0) {
+  console.error('docs gate failed:')
+  for (const problem of problems) console.error('  ' + problem)
+  process.exitCode = 1
+} else {
+  console.log('docs gate: ' + PAIRS.length + ' bilingual pairs aligned')
+}
