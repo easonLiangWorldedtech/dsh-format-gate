@@ -124,6 +124,8 @@ try {
     if (!markup.includes('--dsw-static-amber-400')) throw new Error('the summary did not render the warning range tint')
     if (!markup.includes('>   <')) throw new Error('the summary did not highlight the trailing spaces')
     if (!markup.includes('data-format-gate-row="expandable"')) throw new Error('the summary did not render an expandable row')
+    // The open button keeps its outlined look against app-global button styles.
+    if (!markup.includes('background:transparent')) throw new Error('the open button lost its transparent surface')
     if (!markup.includes('3 file(s)')) throw new Error('the summary did not render the file count')
     if (!markup.includes('1 error(s)') || !markup.includes('1 warning(s)')) throw new Error('the summary did not render the aggregate counts')
     if (markup.includes('NaN') || markup.includes('undefined')) throw new Error('the summary rendered a missing value')

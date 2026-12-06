@@ -176,7 +176,17 @@ export function openFileButton(
       title: path,
       onClick: () => { openFile(path, line === undefined ? undefined : { line }) },
       className: 'fg-open',
-      style: { flex: '0 0 auto' },
+      style: {
+        background: 'transparent',
+        border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+        borderRadius: 6,
+        color: 'var(--dsw-alias-label-secondary, #6e7781)',
+        cursor: 'pointer',
+        flex: '0 0 auto',
+        fontSize: 11,
+        lineHeight: '16px',
+        padding: '0 6px',
+      },
     },
     label,
   )
@@ -271,8 +281,8 @@ export function outcomeLabel(
 /** Shared card styles for interactive affordances. */
 export function cardStyleTag(): ReactElement {
   const css = [
-    '.fg-open{border:1px solid var(--dsw-alias-border-l1, #30363d);border-radius:6px;cursor:pointer;font-size:11px;line-height:16px;padding:0 6px;background:transparent;color:var(--dsw-alias-label-secondary, #6e7781)}',
-    '.fg-open:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(110,119,129,0.12));border-color:var(--dsw-alias-border-l2, #8b949e);color:var(--dsw-alias-label-primary, inherit)}',
+    '.fg-open:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(110,119,129,0.12)) !important;border-color:var(--dsw-alias-border-l2, #8b949e) !important;color:var(--dsw-alias-label-primary, inherit) !important}',
+
     'details[data-format-gate-row="expandable"] > summary{border-radius:6px;margin:0 -4px;padding:0 4px}',
     'details[data-format-gate-row="expandable"] > summary:hover{background:var(--dsw-alias-interactive-bg-hover, rgba(110,119,129,0.12))}',
     '.fg-caret::before{content:"+";display:inline-block;width:1ch}',
