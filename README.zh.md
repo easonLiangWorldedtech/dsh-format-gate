@@ -8,9 +8,7 @@
 
 ## 截圖
 
-![格式閘門設定頁的深色與淺色主題](docs/assets/preview-themes.zh.png)
-
-![format_gate 呼叫渲染成的工具卡片](docs/assets/preview-card.zh.png)
+![format_gate 呼叫渲染成的工具卡片，左深色、右淺色](docs/assets/preview-card-themes.zh.png)
 
 ## 功能
 
