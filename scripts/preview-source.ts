@@ -177,13 +177,13 @@ function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string, targ
  */
 export function renderPreview(): Record<string, string> {
   return {
-    'preview-card-light-2x': cardPage('light', tEn, 'tool'),
-    'preview-card-dark-2x': cardPage('dark', tEn, 'tool'),
-    'preview-card-light-2x.zh': cardPage('light', tZh, 'tool'),
-    'preview-card-dark-2x.zh': cardPage('dark', tZh, 'tool'),
-    'preview-turn-light-2x': cardPage('light', tEn, 'turn'),
-    'preview-turn-dark-2x': cardPage('dark', tEn, 'turn'),
-    'preview-turn-light-2x.zh': cardPage('light', tZh, 'turn'),
-    'preview-turn-dark-2x.zh': cardPage('dark', tZh, 'turn'),
+    'preview-runtime-light': cardPage('light', tEn, 'tool'),
+    'preview-runtime-dark': cardPage('dark', tEn, 'tool'),
+    'preview-runtime-light.zh': cardPage('light', tZh, 'tool'),
+    'preview-runtime-dark.zh': cardPage('dark', tZh, 'tool'),
+    'preview-summary-light': cardPage('light', tEn, 'turn'),
+    'preview-summary-dark': cardPage('dark', tEn, 'turn'),
+    'preview-summary-light.zh': cardPage('light', tZh, 'turn'),
+    'preview-summary-dark.zh': cardPage('dark', tZh, 'turn'),
   }
 }
