@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const PAIRS = ['README', 'SPEC', 'ROADMAP']
+const PAIRS = ['README', 'SPEC', 'ROADMAP', 'AGENTS']
 const problems = []
 
 const count = (source, pattern) => (source.match(pattern) ?? []).length
