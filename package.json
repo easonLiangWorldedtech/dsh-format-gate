@@ -40,7 +40,9 @@
     "style:check": "node scripts/style-gate.mjs",
     "tokens:sync": "node scripts/sync-dsh-tokens.mjs",
     "build:fresh": "node scripts/build-fresh.mjs",
-    "docs:check": "node scripts/docs-gate.mjs"
+    "docs:check": "node scripts/docs-gate.mjs",
+    "preview:live": "node scripts/preview-live.mjs",
+    "e2e:card": "node scripts/e2e-card.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.0 <5.0.0",

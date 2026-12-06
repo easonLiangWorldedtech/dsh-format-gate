@@ -347,6 +347,8 @@ export function FormatGateCard(props: {
   return createElement(
     'div',
     {
+      'data-format-gate-card': 'card',
+      'data-format-gate-state': view.ok === null ? 'running' : view.ok ? 'ok' : 'blocked',
       style: {
         background: 'var(--dsw-alias-card-fill, transparent)',
         border: '1px solid ' + state,
