@@ -138,6 +138,28 @@ try {
       console.log('e2e turn summary (' + theme + '): ' + captured.path + ' (' + captured.width + 'x' + captured.height + ' at 2x)')
     }
   }
+  // Layout check: the summary fills its container up to 640px, like the runtime card.
+  if (binary !== undefined) {
+    const owner = {
+      turn: { data: { get: (key) => (key === 'formatGate' ? { files: meta.files } : undefined) } },
+      seq: 1,
+      openFile: () => undefined,
+    }
+    const markup = renderToStaticMarkup(React.createElement(turnModule.FormatGateTurnSummary, owner))
+    const widePage = join(outDir, 'summary-wide.html')
+    writeFileSync(widePage, '<!doctype html><html><head><meta charset="utf-8"><style>' + themeCss('dark') +
+      'body{margin:0;background:#000}.preview-dark{box-sizing:border-box;padding:14px;background:var(--dsw-alias-bg-base,#161b22);color:var(--dsw-alias-label-primary,#fff)}' +
+      '.chat{width:700px}</style></head><body><div class="preview-dark"><div class="chat">' + markup + '</div></div></body></html>')
+    const wide = await captureElement(pathToFileURL(widePage).href, { out: join(outDir, 'summary-wide.png'), padding: 0, scale: 1, selector: '[data-format-gate-card="turn"]' })
+    if (Math.abs(wide.width - 640) > 1) throw new Error('wide summary width is ' + wide.width + ', expected 640')
+    const narrowPage = join(outDir, 'summary-narrow.html')
+    writeFileSync(narrowPage, '<!doctype html><html><head><meta charset="utf-8"><style>' + themeCss('dark') +
+      'body{margin:0;background:#000}.preview-dark{box-sizing:border-box;padding:14px;background:var(--dsw-alias-bg-base,#161b22);color:var(--dsw-alias-label-primary,#fff)}' +
+      '.chat{width:380px}</style></head><body><div class="preview-dark"><div class="chat">' + markup + '</div></div></body></html>')
+    const narrow = await captureElement(pathToFileURL(narrowPage).href, { out: join(outDir, 'summary-narrow.png'), padding: 0, scale: 1, selector: '[data-format-gate-card="turn"]' })
+    if (Math.abs(narrow.width - 380) > 1) throw new Error('narrow summary width is ' + narrow.width + ', expected 380')
+    console.log('e2e summary width: wide=' + wide.width + ' narrow=' + narrow.width)
+  }
   if (binary === undefined) console.log('e2e card: no browser found, rendered HTML only')
 } finally {
   rmSync(workspace, { recursive: true, force: true })
