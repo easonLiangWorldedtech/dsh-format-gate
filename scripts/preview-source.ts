@@ -184,7 +184,7 @@ export function renderPreview(): Record<string, string> {
   for (const state of ['blocked', 'warn', 'ok'] as const) {
     for (const target of ['runtime', 'summary'] as const) {
       for (const theme of ['light', 'dark'] as const) {
-        const name = 'preview-' + target + '-' + state + '-' + theme + '-v9'
+        const name = 'preview-' + target + '-' + state + '-' + theme + '-v10'
         const kind = target === 'runtime' ? 'tool' : 'turn'
         out[name] = cardPage(theme, tEn, kind, state)
         out[name + '.zh'] = cardPage(theme, tZh, kind, state)

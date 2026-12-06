@@ -101,9 +101,12 @@ export function codeWindowRows(
             key: 'range-' + String(from),
             style: {
               background: 'color-mix(in srgb, ' + rangeTint + ' 32%, transparent)',
+              // The outline keeps the range visible where color-mix is unavailable.
+              boxShadow: 'inset 0 0 0 1px ' + rangeColor,
               borderRadius: 2,
               color: rangeColor,
               padding: '0 1px',
+              textDecoration: 'underline',
             },
           },
           segment.length === 0 ? '␠' : segment,
