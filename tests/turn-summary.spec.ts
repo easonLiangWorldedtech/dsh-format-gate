@@ -97,6 +97,15 @@ describe('FormatGateTurnSummary', () => {
     expect(openLineOf(file('b.ts') as never)).toBeUndefined()
   })
 
+  it('highlights a legacy excerpt that still uses column and length', () => {
+    const legacy = { ...owner([
+      file('old.ts', { errors: 1, excerpt: [{ start: 1, line: 2, column: 8, length: 1, lines: ['a {', '  b c', '}'] }], findings: [{ rule: 'js-parse', severity: 'error', line: 2, message: 'x' }] }),
+    ]), t: undefined }
+    const html = renderToStaticMarkup(FormatGateTurnSummary(legacy as never))
+    expect(html).toContain('color-mix')
+    expect(html).toContain('inset 0 0 0 1px')
+  })
+
   it('renders nothing without a turn result', () => {
     expect(FormatGateTurnSummary({ ...owner([]), t: undefined } as never)).toBeNull()
   })

@@ -79,7 +79,10 @@ function filesOf(event: unknown): TurnFile[] | undefined {
         const value = asRecord(range)
         return value === undefined || typeof value.column !== 'number' ? [] : [value]
       }) : []
-      return [{ start: record.start, line: record.line, lines, ranges }]
+      const legacy = typeof record.column === 'number'
+        ? [{ column: record.column, ...typeof record.length === 'number' ? { length: record.length } : {} }]
+        : []
+      return [{ start: record.start, line: record.line, lines, ...ranges.length > 0 ? { ranges } : { ranges: legacy } }]
     }) : []
     return [{
       path: file.path,

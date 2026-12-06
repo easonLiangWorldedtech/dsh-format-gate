@@ -15,6 +15,10 @@ export interface CardExcerpt {
   readonly lines?: readonly string[]
   /** Ranges reported on this line. */
   readonly ranges?: readonly { readonly column?: number; readonly length?: number; readonly severity?: string }[]
+  /** Legacy single range persisted before `ranges` existed. */
+  readonly column?: number
+  /** Legacy range length. */
+  readonly length?: number
 }
 
 /** Finding colour by severity. */
@@ -64,7 +68,10 @@ export function codeWindowRows(
         prefix + source,
       )
     }
-    const ranges = (window.ranges ?? [])
+    const legacy = typeof window.column === 'number'
+      ? [{ column: window.column, ...window.length === undefined ? {} : { length: window.length }, severity }]
+      : []
+    const ranges = (window.ranges?.length ? window.ranges : legacy)
       .filter((range) => typeof range.column === 'number' && range.column >= 1)
       .sort((left, right) => (left.column ?? 1) - (right.column ?? 1))
     if (ranges.length === 0) {
