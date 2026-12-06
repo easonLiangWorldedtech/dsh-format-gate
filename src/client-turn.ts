@@ -172,13 +172,57 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
         String(warnings) + ' ' + text('cardWarnings', 'warning(s)') +
         (changed === 0 ? '' : ' · ' + String(changed) + ' ' + text('cardFormattedChanged', 'formatted, changed'))),
     ),
-    ...data.files.slice(0, 8).map((file) =>
-      createElement(
-        'div',
-        { key: file.path, style: { alignItems: 'baseline', display: 'flex', gap: 6, minWidth: 0 } },
-        createElement('span', { style: { fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, file.path),
-        createElement('span', { style: { color: file.errors > 0 ? 'var(--dsw-alias-state-error-primary, #c62828)' : 'var(--dsw-alias-label-secondary, #6e7781)', marginLeft: 'auto' } }, String(file.errors) + 'E ' + String(file.warnings) + 'W'),
-      ),
-    ),
-  )
+    ...data.files.slice(0, 8).map((file) => {
+      const summary = file.findings
+        .map((finding) => (finding.rule ?? 'rule') + (finding.line === undefined || finding.line === null ? '' : ':' + String(finding.line)) + ' ' + (finding.message ?? ''))
+        .join('\n')
+      const counts = String(file.errors) + 'E ' + String(file.warnings) + 'W'
+      const label = createElement(
+        'span',
+        {
+          style: {
+            cursor: 'pointer',
+            fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          },
+          title: file.path,
+          onClick: () => { props.openFile(file.path) },
+        },
+        file.path,
+      )
+      const count = createElement(
+        'span',
+        {
+          style: {
+            color: file.errors > 0 ? 'var(--dsw-alias-state-error-primary, #c62828)' : 'var(--dsw-alias-label-secondary, #6e7781)',
+            marginLeft: 'auto',
+          },
+        },
+        counts,
+      )
+      if (file.findings.length === 0) {
+        return createElement('div', { key: file.path, style: { alignItems: 'baseline', display: 'flex', gap: 6, minWidth: 0 } }, label, count)
+      }
+      return createElement(
+        'details',
+        { key: file.path, style: { display: 'grid', gap: 2 } },
+        createElement('summary', { style: { alignItems: 'baseline', display: 'flex', gap: 6, minWidth: 0 }, title: summary }, label, count),
+        ...file.findings.map((finding, index) =>
+          createElement(
+            'div',
+            {
+              key: String(index),
+              style: {
+                color: finding.severity === 'error' ? 'var(--dsw-alias-state-error-primary, #c62828)' : 'var(--dsw-alias-state-warn-primary, #ed6c02)',
+                fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
+                paddingLeft: 12,
+              },
+            },
+            (finding.rule ?? 'rule') + (finding.line === undefined || finding.line === null ? '' : ':' + String(finding.line)) + '  ' + (finding.message ?? ''),
+          ),
+        ),
+      )
+    }),  )
 }
