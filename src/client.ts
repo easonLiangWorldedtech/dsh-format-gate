@@ -346,8 +346,8 @@ function heading(text: string): ReactElement {
 
 /** Token-driven chrome shared by the form controls the card renders. */
 const CONTROL_STYLE = {
-  background: 'var(--dsw-alias-bg-layer-1, #161b22)',
-  border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+  background: 'var(--dsw-alias-bg-base, #161b22)',
+  border: '1px solid var(--dsw-alias-border-l2, #30363d)',
   borderRadius: 'var(--dsw-radius-sm, 8px)',
   color: 'var(--dsw-alias-label-primary, inherit)',
   font: 'inherit',
@@ -403,7 +403,7 @@ function checkboxField(label: string, checked: boolean, onCommit: (next: boolean
         background: checked
           ? 'var(--dsw-alias-state-success-primary, #2e7d32)'
           : 'var(--dsw-alias-bg-layer-1, #161b22)',
-        border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+        border: '1px solid var(--dsw-alias-border-l2, #30363d)',
         borderRadius: 3,
         height: 14,
         width: 14,
