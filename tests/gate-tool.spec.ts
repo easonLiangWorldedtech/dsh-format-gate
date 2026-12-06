@@ -57,6 +57,18 @@ async function run(
 }
 
 describe('format_gate', () => {
+  it('carries a code window around each reported finding', async () => {
+    const directory = workspace()
+    const file = join(directory, 'broken.ts')
+    writeFileSync(file, 'export const probe = { a: 1 c: 3 }\n')
+    const { tool } = build()
+    const report = await run(tool, { paths: [file] })
+    const finding = report.files[0]?.findings.find((entry) => entry.severity === 'error')
+    expect(finding?.line).toBe(1)
+    expect(report.files[0]?.excerpt?.[0]).toMatchObject({ start: 1, line: 1 })
+    expect(report.files[0]?.excerpt?.[0]?.lines.join('\n')).toContain('a: 1 c: 3')
+  })
+
   it('reports a clean markdown file', async () => {
     const directory = workspace()
     const file = join(directory, 'a.md')

@@ -19,7 +19,7 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 - **Tool-call gate** — optionally denies `write`/`edit` calls, plus any tool you list in `gate.tools` (MCP `write_file`, `str_replace_editor`, `run_code` through `kind: virtual`, or an explicit argument mapping), whose payload would fail the rules. Inline source is parsed before it runs, so a syntax error never reaches execution.
 - **Post-write formatting** — optionally formats the committed file after a successful `write`/`edit`, with no agent action.
 - **Extensible formats** — declare custom formats in the profile patch (`formats`) or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript, TypeScript, JSON, JSONC, CSS, SCSS, Less, HTML, shell (`.sh`, `.bash`, `.zsh`), PowerShell (`.ps1`, `.psm1`, `.psd1`), and batch (`.cmd`, `.bat`).
-- **Turn summary card** — after a turn that used `format_gate`, a compact card under the final reply lists the files, error and warning counts, and the rewritten files; each row expands to its findings, hovering shows the full list, and clicking a path opens the file.
+- **Turn summary card** — after a turn that used `format_gate`, a compact card under the final reply lists the files, error and warning counts, and the rewritten files; each row expands to its findings with a highlighted code line, hovering shows the full list, and clicking a path opens the file.
 - **Configurable toggles** — runtime defaults plus per-preset, per-mode (`plan`/`execute`), and per-workspace overrides.
 
 ## Install

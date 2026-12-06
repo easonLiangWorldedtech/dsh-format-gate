@@ -229,7 +229,12 @@ export async function genericGate(
     try {
       await formatWithPrettier(source, parser, { printWidth: 80, tabWidth: 2 }, plugins)
     } catch (error) {
-      collector.add(ids.parse, error instanceof Error ? error.message : String(error))
+      const message = error instanceof Error ? error.message : String(error)
+      const loc = (error as { loc?: { start?: { line?: number; column?: number } } }).loc?.start
+      const inline = /\((\d+):(\d+)\)/.exec(message)
+      const line = loc?.line ?? (inline === null ? undefined : Number(inline[1]))
+      const column = loc?.column ?? (inline === null ? undefined : Number(inline[2]))
+      collector.add(ids.parse, message, line === undefined ? undefined : { line, ...column === undefined ? {} : { column } })
     }
   }
   if (rules.includes('trailing-newline') && !source.endsWith('\n'))
