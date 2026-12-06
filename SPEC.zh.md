@@ -206,7 +206,7 @@ scopes:
 
 ## 回合摘要卡片
 
-客戶端定義（`kind: 'formatGate'`）會匹配 `turn/start` 及每個 metadata 帶 `gate: 'format-gate'` 的 `tool/result`，按路徑折疊該輪的檔案，並發佈 turn 範圍資料。插件註冊一個 `conversation.chat.turnTail` 項目，聊天介面因此會在該輪最後一則 assistant 回覆下方顯示精簡摘要；沒有格式化活動的回合不會顯示任何內容。摘要只取自已持久化結果，不新增 session 事件；聊天服務不存在時會跳過註冊。
+客戶端定義（`kind: 'formatGate'`）會匹配 `turn/start`、每個 `tool/result`，以及每個 metadata 帶 `gate: 'format-gate'` 的 `tool/ptc-dispatch`；PTC 派發事件沿用其父呼叫所屬回合，按路徑折疊該輪的檔案，並發佈 turn 範圍資料。插件註冊一個 `conversation.chat.turnTail` 項目，聊天介面因此會在該輪最後一則 assistant 回覆下方顯示精簡摘要；沒有格式化活動的回合不會顯示任何內容。摘要只取自已持久化結果，不新增 session 事件；聊天服務不存在時會跳過註冊。
 
 ## Web 卡片
 
