@@ -106,7 +106,7 @@ Shell adapters are gate-only: they check quotes, heredocs, here-strings, and bra
 
 ## Web card
 
-The bundle ships a browser half (`dsh.client`, `./client` export) that replaces the generic tool row with a `format gate` card: pass/fail badge, per-file status chip, error/warning counts, `formatted`/`changed` marks, and the first findings of each file. The card reads the persisted `presentationMeta` (per-file status, counts, and up to 20 findings per file) and falls back to the rendered result text when a call predates the metadata.
+The bundle ships a browser half (`dsh.client`, `./client` export) that replaces the generic tool row with a `format gate` card: a pass/fail badge whose colour also drives the card border (green pass, red blocked, muted while running), per-file status chips, error and warning counts coloured when non-zero, green `formatted, changed` marks, and the first findings of each file. The card reads the persisted `presentationMeta` (per-file status, counts, and up to 20 findings per file) and falls back to the rendered result text when a call predates the metadata.
 
 The settings card and the tool card consume only DSH design tokens (`--dsw-alias-*`, `--dsw-radius-*`, `--dsw-font-*`), so a theme or UI plugin that repaints DSH repaints this plugin too. `npm run style:check` fails on any literal colour, unknown token, or font stack that bypasses `--dsw-font-*`, and `npm run visual` (run by `pretest`) fails when the committed previews in `docs/assets` no longer match the components; `npm run preview:update` regenerates them, including PNG screenshots when Edge or Chrome is installed.
 

@@ -106,7 +106,7 @@ shell adapter 只做檢查：檢查引號、heredoc、here-string 及括號平�
 
 ## Web 卡片
 
-bundle 附帶瀏覽器部分（`dsh.client`、`./client` 匯出），以 `format gate` 卡片取代通用工具列：通過／失敗徽章、每檔狀態標籤、錯誤與警告數量、`formatted`／`changed` 標記，以及每檔首幾個 finding。卡片讀取已持久化的 `presentationMeta`（每檔狀態、計數、最多 20 個 finding），在呼叫早於該 metadata 時回退到渲染後結果文字。
+bundle 附帶瀏覽器部分（`dsh.client`、`./client` 匯出），以 `format gate` 卡片取代通用工具列：通過／失敗徽章（其顏色同時決定卡片邊框：通過為綠色、被阻止為紅色、執行中為灰色）、每檔狀態標籤、非零時著色的錯誤與警告數量、綠色的 `formatted, changed` 標記，以及每檔首幾個 finding。卡片讀取已持久化的 `presentationMeta`（每檔狀態、計數、最多 20 個 finding），在呼叫早於該 metadata 時回退到渲染後結果文字。
 
 設定卡與工具卡只使用 DSH 設計 token（`--dsw-alias-*`、`--dsw-radius-*`、`--dsw-font-*`），因此重繪 DSH 的主題或 UI 插件亦會重繪本插件。`npm run style:check` 會在出現字面顏色、未知 token，或繞過 `--dsw-font-*` 的字型堆疊時失敗；`npm run visual`（由 `pretest` 執行）會在 `docs/assets` 內已提交的預覽與元件不一致時失敗；`npm run preview:update` 會重新產生，包括在安裝 Edge 或 Chrome 時產生 PNG 截圖。
 

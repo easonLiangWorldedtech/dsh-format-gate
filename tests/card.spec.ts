@@ -65,7 +65,9 @@ describe('FormatGateCard', () => {
     expect(html).toContain('a.md')
     expect(html).toContain('missing')
     expect(html).toContain('md-unclosed-fence:5')
-    expect(html).toContain('2 file(s), 2 error(s), 0 warning(s)')
+    expect(html).toContain('2 file(s)')
+    expect(html).toContain('2 error(s)')
+    expect(html).toContain('0 warning(s)')
   })
 
   it('renders nothing without a block', () => {

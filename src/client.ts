@@ -114,6 +114,16 @@ const STATUS_COLORS: Record<string, string> = {
 const MUTED = 'var(--dsw-alias-label-secondary, #6e7781)'
 const DANGER = 'var(--dsw-alias-state-error-primary, #c62828)'
 const WARNING = 'var(--dsw-alias-state-warn-primary, #ed6c02)'
+const SUCCESS = 'var(--dsw-alias-state-success-primary, #2e7d32)'
+
+/**
+ * Colour representing the call outcome.
+ * @param ok - pass flag, null while running.
+ * @returns the token colour.
+ */
+function stateColor(ok: boolean | null): string {
+  return ok === null ? MUTED : ok ? SUCCESS : DANGER
+}
 
 /** Locale translate function the renderer hands a registered entry. */
 type Translate = (key: FormatGateLocaleKey) => string
@@ -170,14 +180,23 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
           file.changed === true
             ? tr(t, 'cardFormattedChanged', 'formatted, changed')
             : tr(t, 'cardFormatted', 'formatted'),
-          MUTED,
+          file.changed === true ? SUCCESS : MUTED,
           'formatting',
         )
       : null,
     createElement(
       'span',
-      { key: 'counts', style: { opacity: 0.7 } },
-      String(file.errors ?? 0) + 'E ' + String(file.warnings ?? 0) + 'W',
+      { key: 'counts', style: { display: 'flex', gap: 6 } },
+      createElement(
+        'span',
+        { key: 'e', style: { color: (file.errors ?? 0) > 0 ? DANGER : MUTED } },
+        String(file.errors ?? 0) + 'E',
+      ),
+      createElement(
+        'span',
+        { key: 'w', style: { color: (file.warnings ?? 0) > 0 ? WARNING : MUTED } },
+        String(file.warnings ?? 0) + 'W',
+      ),
     ),
   ]
   return createElement('div', { style: { alignItems: 'center', display: 'flex', gap: 6, flexWrap: 'wrap' } }, marks)
@@ -236,22 +255,22 @@ export function FormatGateCard(props: {
     'div',
     { style: { alignItems: 'baseline', display: 'flex', gap: 8, marginBottom: view.files.length > 0 ? 6 : 0 } },
     createElement('strong', { key: 'title' }, tr(t, 'cardTitle', 'format gate')),
-    createElement('span', { key: 'badge', style: { color: view.ok === false ? DANGER : MUTED } }, badge),
+    chip(badge, stateColor(view.ok), 'badge'),
     view.files.length > 0
       ? createElement(
           'span',
-          { key: 'counts', style: { opacity: 0.7 } },
-          String(view.files.length) +
-            ' ' +
-            tr(t, 'cardFiles', 'file(s)') +
-            ', ' +
-            String(errors) +
-            ' ' +
-            tr(t, 'cardErrors', 'error(s)') +
-            ', ' +
-            String(warnings) +
-            ' ' +
-            tr(t, 'cardWarnings', 'warning(s)'),
+          { key: 'counts', style: { display: 'flex', gap: 6, opacity: 0.85 } },
+          createElement('span', null, String(view.files.length) + ' ' + tr(t, 'cardFiles', 'file(s)')),
+          createElement(
+            'span',
+            { key: 'errors', style: { color: errors > 0 ? DANGER : MUTED } },
+            String(errors) + ' ' + tr(t, 'cardErrors', 'error(s)'),
+          ),
+          createElement(
+            'span',
+            { key: 'warnings', style: { color: warnings > 0 ? WARNING : MUTED } },
+            String(warnings) + ' ' + tr(t, 'cardWarnings', 'warning(s)'),
+          ),
         )
       : null,
   )
@@ -281,7 +300,7 @@ export function FormatGateCard(props: {
     'div',
     {
       style: {
-        border: '1px solid var(--dsw-alias-border-l1, #d0d7de)',
+        border: '2px solid ' + stateColor(view.ok),
         borderRadius: 8,
         fontSize: 12,
         padding: '8px 10px',
