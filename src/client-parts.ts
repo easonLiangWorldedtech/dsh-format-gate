@@ -87,7 +87,7 @@ export function codeWindowRows(
     let cursor = 0
     for (const range of ranges) {
       const from = (range.column ?? 1) - 1
-      if (from > cursor) children.push(prefix + source.slice(cursor, from))
+      if (from > cursor) children.push(source.slice(cursor, from))
       const length = range.length ?? 1
       const segment = source.slice(from, from + length)
       const rangeColor = severityColor(range.severity ?? severity)

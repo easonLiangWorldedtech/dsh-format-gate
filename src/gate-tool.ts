@@ -194,18 +194,8 @@ export function buildGateTool(runtime: Runtime) {
                       rule: { type: 'string' },
                       severity: { type: 'string' },
                       line: { type: 'number' },
-                      ranges: {
-                        type: 'array',
-                        items: {
-                          type: 'object',
-                          additionalProperties: false,
-                          properties: {
-                            column: { type: 'number' },
-                            length: { type: 'number' },
-                            severity: { type: 'string' },
-                          },
-                        },
-                      },
+                      column: { type: 'number' },
+                      length: { type: 'number' },
                       message: { type: 'string' },
                     },
                   },
@@ -220,9 +210,19 @@ export function buildGateTool(runtime: Runtime) {
                     properties: {
                       start: { type: 'number' },
                       line: { type: 'number' },
-                      column: { type: 'number' },
-                      length: { type: 'number' },
                       lines: { type: 'array', items: { type: 'string' } },
+                      ranges: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          additionalProperties: false,
+                          properties: {
+                            column: { type: 'number' },
+                            length: { type: 'number' },
+                            severity: { type: 'string' },
+                          },
+                        },
+                      },
                     },
                   },
                 },
