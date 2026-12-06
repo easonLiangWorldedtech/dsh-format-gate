@@ -259,7 +259,9 @@ export function FormatGateCard(props: {
     view.pendingPaths.length > 0
       ? createElement(
           'div',
-          { style: { opacity: 0.75, fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)' } },
+          {
+            style: { opacity: 0.75, fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)' },
+          },
           view.pendingPaths.join(', '),
         )
       : null
@@ -342,6 +344,27 @@ function heading(text: string): ReactElement {
   )
 }
 
+/** Token-driven chrome shared by the form controls the card renders. */
+const CONTROL_STYLE = {
+  background: 'var(--dsw-alias-bg-layer-1, #161b22)',
+  border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+  borderRadius: 'var(--dsw-radius-sm, 8px)',
+  color: 'var(--dsw-alias-label-primary, inherit)',
+  font: 'inherit',
+  padding: '4px 8px',
+}
+
+/** Token-driven chrome for the buttons the card renders. */
+const BUTTON_STYLE = {
+  background: 'var(--dsw-alias-button-tool-bar-fill, #21262d)',
+  border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+  borderRadius: 'var(--dsw-radius-sm, 8px)',
+  color: 'var(--dsw-alias-label-primary, inherit)',
+  cursor: 'pointer',
+  font: 'inherit',
+  padding: '4px 10px',
+}
+
 function fieldRow(label: string, control: ReactElement): ReactElement {
   return createElement(
     'label',
@@ -361,7 +384,7 @@ function numberField(label: string, value: unknown, onCommit: (next: number) => 
         const next = Number(event.currentTarget.value)
         if (Number.isFinite(next) && next > 0) onCommit(next)
       },
-      style: { maxWidth: 180 },
+      style: { ...CONTROL_STYLE, maxWidth: 180 },
     }),
   )
 }
@@ -374,6 +397,16 @@ function checkboxField(label: string, checked: boolean, onCommit: (next: boolean
       checked,
       onChange: (event: ChangeEvent<HTMLInputElement>) => {
         onCommit(event.currentTarget.checked)
+      },
+      style: {
+        appearance: 'none',
+        background: checked
+          ? 'var(--dsw-alias-state-success-primary, #2e7d32)'
+          : 'var(--dsw-alias-bg-layer-1, #161b22)',
+        border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+        borderRadius: 3,
+        height: 14,
+        width: 14,
       },
     }),
   )
@@ -394,7 +427,7 @@ function selectField(
         onChange: (event: ChangeEvent<HTMLSelectElement>) => {
           onCommit(event.currentTarget.value)
         },
-        style: { maxWidth: 220 },
+        style: { ...CONTROL_STYLE, maxWidth: 220 },
       },
       options.map((option) => createElement('option', { key: option.value, value: option.value }, option.label)),
     ),
@@ -411,7 +444,12 @@ function textareaField(label: string, text: string, onCommit: (next: string) => 
       onBlur: (event: ChangeEvent<HTMLTextAreaElement>) => {
         onCommit(event.currentTarget.value)
       },
-      style: { fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)', fontSize: 11, width: '100%' },
+      style: {
+        ...CONTROL_STYLE,
+        fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
+        fontSize: 11,
+        width: '100%',
+      },
     }),
   )
 }
@@ -476,7 +514,7 @@ function labeledInput(label: string, value: string, onCommit: (next: string) => 
       onBlur: (event: ChangeEvent<HTMLInputElement>) => {
         onCommit(event.currentTarget.value)
       },
-      style: { width: '100%' },
+      style: { ...CONTROL_STYLE, width: '100%' },
     }),
   )
 }
@@ -573,7 +611,7 @@ function formatRow(
           onClick: () => {
             write(items.filter((_entry, position) => position !== index))
           },
-          style: { marginLeft: 'auto' },
+          style: { ...BUTTON_STYLE, marginLeft: 'auto' },
         },
         tr(t, 'remove', 'Remove'),
       ),
