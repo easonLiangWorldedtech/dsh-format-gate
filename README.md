@@ -2,6 +2,12 @@
 
 A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configured format, including hidden-character checks. The model runs gate and format through the `format_gate` tool; no shell command is needed.
 
+## Screenshots
+
+![The Format gate settings page](docs/assets/preview-settings.png)
+
+![A format_gate call rendered as the tool card](docs/assets/preview-card.png)
+
 ## What it gives you
 
 - **`format_gate` tool** — gate files and optionally rewrite them with Prettier in process.
@@ -98,6 +104,8 @@ Shell adapters are gate-only: they check quotes, heredocs, here-strings, and bra
 
 The bundle ships a browser half (`dsh.client`, `./client` export) that replaces the generic tool row with a `format gate` card: pass/fail badge, per-file status chip, error/warning counts, `formatted`/`changed` marks, and the first findings of each file. The card reads the persisted `presentationMeta` (per-file status, counts, and up to 20 findings per file) and falls back to the rendered result text when a call predates the metadata.
 
+The settings card and the tool card consume only DSH design tokens (`--dsw-alias-*`, `--dsw-radius-*`, `--dsw-font-*`), so a theme or UI plugin that repaints DSH repaints this plugin too. `npm run style:check` fails on any literal colour, unknown token, or font stack that bypasses `--dsw-font-*`, and `npm run visual` (run by `pretest`) fails when the committed previews in `docs/assets` no longer match the components; `npm run preview:update` regenerates them, including PNG screenshots when Edge or Chrome is installed.
+
 Rebuild it with `npm run build`: tsc emits the types, then esbuild bundles `src/client.ts` and wraps it in the client-module factory (`window.__ModuleLoader__.load({ id, factory })`); React comes from the shell through `require`. The build fails when the wrapper does not register the package id or the factory does not export `apply`.
 
 ## Development
@@ -108,6 +116,10 @@ npm run build        # tsc -> lib/
 npm test             # vitest
 npm run typecheck
 npm run gen-spec     # regenerate spec/tool.schema.json (after build)
+npm run visual       # compare the README previews with docs/assets
+npm run preview:update  # rewrite docs/assets HTML and PNG screenshots
+npm run style:check  # reject colours and fonts outside the DSH design tokens
+npm run tokens:sync  # refresh scripts/dsh-tokens.json from a DSH checkout
 ```
 
 ## License

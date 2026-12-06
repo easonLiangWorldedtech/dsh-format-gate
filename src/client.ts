@@ -104,16 +104,16 @@ export function cardView(record: RecordLike): CardView {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  ok: 'var(--dsw-color-success, #2e7d32)',
-  missing: 'var(--dsw-color-danger, #c62828)',
-  unreadable: 'var(--dsw-color-danger, #c62828)',
-  'too-large': 'var(--dsw-color-warning, #ed6c02)',
-  'unsupported-format': 'var(--dsw-color-warning, #ed6c02)',
+  ok: 'var(--dsw-alias-state-success-primary, #2e7d32)',
+  missing: 'var(--dsw-alias-state-error-primary, #c62828)',
+  unreadable: 'var(--dsw-alias-state-error-primary, #c62828)',
+  'too-large': 'var(--dsw-alias-state-warn-primary, #ed6c02)',
+  'unsupported-format': 'var(--dsw-alias-state-warn-primary, #ed6c02)',
 }
 
-const MUTED = 'var(--dsw-color-muted, #6e7781)'
-const DANGER = 'var(--dsw-color-danger, #c62828)'
-const WARNING = 'var(--dsw-color-warning, #ed6c02)'
+const MUTED = 'var(--dsw-alias-label-secondary, #6e7781)'
+const DANGER = 'var(--dsw-alias-state-error-primary, #c62828)'
+const WARNING = 'var(--dsw-alias-state-warn-primary, #ed6c02)'
 
 /** Locale translate function the renderer hands a registered entry. */
 type Translate = (key: FormatGateLocaleKey) => string
@@ -156,7 +156,7 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
       {
         key: 'path',
         style: {
-          fontFamily: 'ui-monospace, monospace',
+          fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -259,7 +259,7 @@ export function FormatGateCard(props: {
     view.pendingPaths.length > 0
       ? createElement(
           'div',
-          { style: { opacity: 0.75, fontFamily: 'ui-monospace, monospace' } },
+          { style: { opacity: 0.75, fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)' } },
           view.pendingPaths.join(', '),
         )
       : null
@@ -279,7 +279,7 @@ export function FormatGateCard(props: {
     'div',
     {
       style: {
-        border: '1px solid var(--dsw-color-border, #d0d7de)',
+        border: '1px solid var(--dsw-alias-border-l1, #d0d7de)',
         borderRadius: 8,
         fontSize: 12,
         padding: '8px 10px',
@@ -411,7 +411,7 @@ function textareaField(label: string, text: string, onCommit: (next: string) => 
       onBlur: (event: ChangeEvent<HTMLTextAreaElement>) => {
         onCommit(event.currentTarget.value)
       },
-      style: { fontFamily: 'ui-monospace, monospace', fontSize: 11, width: '100%' },
+      style: { fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)', fontSize: 11, width: '100%' },
     }),
   )
 }
@@ -427,8 +427,9 @@ function cardSection(title: string, children: ReactElement[]): ReactElement {
     'section',
     {
       style: {
-        border: '1px solid var(--dsw-color-border, #30363d)',
-        borderRadius: 10,
+        background: 'var(--dsw-alias-card-fill, transparent)',
+        border: '1px solid var(--dsw-alias-border-l1, #30363d)',
+        borderRadius: 'var(--dsw-radius-md, 12px)',
         display: 'grid',
         gap: 10,
         padding: '14px 16px',
@@ -449,7 +450,7 @@ function cardSection(title: string, children: ReactElement[]): ReactElement {
       },
       createElement('span', {
         key: 'accent',
-        style: { background: 'var(--dsw-color-success, #2e7d32)', borderRadius: 2, height: 14, width: 3 },
+        style: { background: 'var(--dsw-alias-state-success-primary, #2e7d32)', borderRadius: 2, height: 14, width: 3 },
       }),
       title,
     ),
@@ -511,7 +512,7 @@ function formatRow(
     {
       key: 'format-' + String(index),
       style: {
-        border: '1px solid var(--dsw-color-border, #30363d)',
+        border: '1px solid var(--dsw-alias-border-l1, #30363d)',
         borderRadius: 8,
         display: 'grid',
         gap: 10,
@@ -731,7 +732,7 @@ function settingsBody(
   )
   return createElement(
     'div',
-    { style: { display: 'grid', gap: 14, fontSize: 12 } },
+    { style: { color: 'var(--dsw-alias-label-primary, #e6edf3)', display: 'grid', gap: 14, fontSize: 12 } },
     cardSection(tr(t, 'files', 'Files'), [
       numberField(tr(t, 'largestFile', 'Largest file (bytes)'), value.maxFileBytes, (next) => {
         set(['maxFileBytes'], next)
