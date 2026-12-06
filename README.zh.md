@@ -135,6 +135,10 @@ npm run e2e:card     # 端到端檢查測試檔並截取渲染後的卡片
 
 GitHub Actions 每次推送 `main` 或提交 pull request，都會在 Ubuntu 與 Windows 執行 `npm ci`、`npm run build`、`npm test`（四個閘門加測試）及 `npm run typecheck`。發佈 release 時，`Publish` 工作流程會執行 `npm publish --provenance`，並讀取 `NPM_TOKEN`。
 
+## 參與貢獻
+
+任何人皆可建立 issue 與 pull request：fork 本 repo、提交 pull request，等待 CI（四個閘門、78 個測試與 e2e 卡片截圖）完成。`main` 已受保護：合併需要 pull request 且 `check (ubuntu-latest)` 與 `check (windows-latest)` 通過，禁止強制推送與刪除分支，只有具寫入權限的協作者可以合併。
+
 ## 授權
 
 MIT
