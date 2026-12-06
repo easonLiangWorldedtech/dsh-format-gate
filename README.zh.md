@@ -8,9 +8,9 @@
 
 ## 截圖
 
-![格式閘門設定頁](docs/assets/preview-settings.png)
+![格式閘門設定頁](docs/assets/preview-settings.zh.png)
 
-![format_gate 呼叫渲染成的工具卡片](docs/assets/preview-card.png)
+![format_gate 呼叫渲染成的工具卡片](docs/assets/preview-card.zh.png)
 
 ## 功能
 

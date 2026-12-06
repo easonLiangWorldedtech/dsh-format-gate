@@ -3,7 +3,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FormatGateCard, FormatGateSettingsCard } from '../src/client.ts'
-import { zh } from '../src/locales.ts'
+import { en, zh } from '../src/locales.ts'
 import tokensJson from './dsh-tokens.json' with { type: 'json' }
 
 const snapshot = tokensJson as { tokens: Record<string, { light: string | null; dark: string | null }> }
@@ -34,7 +34,17 @@ function rootTokens(): string {
 }
 type Key = keyof typeof zh
 
-const t = (key: Key): string => String((zh as Record<string, unknown>)[key] ?? key)
+/**
+ * Build a translator over one dictionary.
+ * @param dictionary - locale dictionary.
+ * @returns the translate function.
+ */
+function translator(dictionary: Record<string, string>) {
+  return (key: Key): string => String(dictionary[key] ?? key)
+}
+
+const tEn = translator(en as Record<string, string>)
+const tZh = translator(zh as Record<string, string>)
 
 const form = {
   state: {
@@ -90,7 +100,9 @@ function page(title: string, body: string, width: number): string {
  */
 export function renderPreview(): Record<string, string> {
   return {
-    'preview-settings': page('Settings · Format gate', renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t })), 980),
-    'preview-card': page('format_gate result', renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t })), 760),
+    'preview-settings': page('Settings · Format gate', renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t: tEn })), 980),
+    'preview-settings.zh': page('设置 · 格式门禁', renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t: tZh })), 980),
+    'preview-card': page('format_gate result', renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: tEn })), 760),
+    'preview-card.zh': page('format_gate 结果', renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: tZh })), 760),
   }
 }
