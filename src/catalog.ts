@@ -83,6 +83,7 @@ export const SETTINGS_GROUPS: readonly CatalogGroup[] = [
   'JSON',
   'CSS',
   'HTML',
+  'Shell',
   'Hidden characters',
   'Custom formats',
 ]

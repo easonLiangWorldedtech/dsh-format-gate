@@ -580,6 +580,36 @@ function formatRow(
   )
 }
 
+/** Inline gating presets the settings page toggles. */
+const INLINE_PRESETS: readonly { name: string; arg: string; parser: string; labelKey: FormatGateLocaleKey }[] = [
+  { name: 'run_code', arg: 'code', parser: 'typescript', labelKey: 'gateRunCode' },
+  { name: 'pwsh', arg: 'command', parser: 'ps', labelKey: 'gatePwsh' },
+  { name: 'bash', arg: 'command', parser: 'sh', labelKey: 'gateBash' },
+]
+
+/**
+ * Read the object entry for a tool name.
+ * @param tools - the configured gated-tool list.
+ * @param name - tool name.
+ * @returns the mapping, or undefined.
+ */
+function mappingOf(tools: unknown, name: string): Record<string, unknown> | undefined {
+  if (!Array.isArray(tools)) return undefined
+  return tools.find((entry): entry is Record<string, unknown> => asObject(entry)?.name === name)
+}
+
+/**
+ * Add or remove one inline preset while keeping every other entry.
+ * @param tools - the configured gated-tool list.
+ * @param preset - preset definition.
+ * @param on - whether the preset should be present.
+ * @returns the next list.
+ */
+function withPreset(tools: unknown, preset: { name: string; arg: string; parser: string }, on: boolean): unknown[] {
+  const entries = Array.isArray(tools) ? tools : []
+  const rest = entries.filter((entry) => asObject(entry)?.name !== preset.name)
+  return on ? [...rest, { name: preset.name, kind: 'virtual', arg: preset.arg, parser: preset.parser }] : rest
+}
 /**
  * Read the plain tool names out of the gated-tool list.
  * @param tools - the configured list.
@@ -741,6 +771,16 @@ function settingsBody(
           'gatedToolsHint',
           'Comma-separated tool names the listeners inspect; write and edit are understood by default. Tools whose arguments differ use the object form in the profile patch.',
         ),
+      ),
+      createElement(
+        'p',
+        { key: 'inlineLabel', style: { margin: 0, opacity: 0.75 } },
+        tr(t, 'inlineGating', 'Inline gating (checked before the tool runs)'),
+      ),
+      ...INLINE_PRESETS.map((preset) =>
+        checkboxField(tr(t, preset.labelKey, preset.name), mappingOf(gate.tools, preset.name) !== undefined, (next) => {
+          set(['gate', 'tools'], withPreset(gate.tools, preset, next))
+        }),
       ),
       checkboxField(
         tr(t, 'formatOnWrite', 'Format the file after a successful write or edit'),
