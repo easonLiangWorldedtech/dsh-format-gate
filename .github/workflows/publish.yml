@@ -3,6 +3,7 @@ name: Publish
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,14 +12,23 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
+      - name: Report the missing token
+        if: env.NPM_TOKEN == ''
+        run: echo 'NPM_TOKEN is not configured; skipping the publish. Add the repository secret and run this workflow again.'
       - uses: actions/checkout@v4
+        if: env.NPM_TOKEN != ''
       - uses: actions/setup-node@v4
+        if: env.NPM_TOKEN != ''
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
           cache: npm
       - run: npm ci
+        if: env.NPM_TOKEN != ''
       - run: npm publish --provenance --access public
+        if: env.NPM_TOKEN != ''
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
