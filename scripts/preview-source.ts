@@ -110,8 +110,8 @@ function page(title: string, body: string, width: number, theme: 'dark' | 'light
  * @param translate - translator for the language.
  * @returns the HTML document.
  */
-function grid(title: string, translate: (key: Key) => string): string {
-  const body = renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t: translate }))
+function grid(title: string, translate: (key: Key) => string, labels: readonly [string, string] = ['dark', 'light']): string {
+  const body = renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: translate }))
   return [
     '<!doctype html>',
     '<html><head><meta charset="utf-8"><title>' + title + '</title>',
@@ -138,13 +138,7 @@ function grid(title: string, translate: (key: Key) => string): string {
  */
 export function renderPreview(): Record<string, string> {
   return {
-    'preview-settings': page('Settings · Format gate', renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t: tEn })), 980, 'dark'),
-    'preview-settings.zh': page('设置 · 格式门禁', renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t: tZh })), 980, 'dark'),
-    'preview-settings-light': page('Settings · Format gate (light)', renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t: tEn })), 980, 'light'),
-    'preview-settings.zh-light': page('设置 · 格式门禁（浅色）', renderToStaticMarkup(createElement(FormatGateSettingsCard, { view: 'page', form, t: tZh })), 980, 'light'),
-    'preview-themes': grid('Settings · Format gate', tEn),
-    'preview-themes.zh': grid('设置 · 格式门禁', tZh),
-    'preview-card': page('format_gate result', renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: tEn })), 760, 'dark'),
-    'preview-card.zh': page('format_gate 结果', renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: tZh })), 760, 'dark'),
+    'preview-card-themes': grid('format_gate result', tEn),
+    'preview-card-themes.zh': grid('format_gate 结果', tZh, ['深色', '淺色']),
   }
 }
