@@ -127,6 +127,8 @@ npm run preview:update  # rewrite docs/assets HTML and PNG screenshots
 npm run style:check  # reject colours and fonts outside the DSH design tokens
 npm run tokens:sync  # refresh scripts/dsh-tokens.json from a DSH checkout
 npm run docs:check   # 驗證中英文件對是否保持一致
+npm run preview:live  # 從執行中的頁面截取真實卡片（需 --url）
+npm run e2e:card     # 端到端檢查測試檔並截取渲染後的卡片
 ```
 
 ## CI

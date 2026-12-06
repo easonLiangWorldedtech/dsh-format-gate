@@ -27,4 +27,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm run e2e:card
       - run: npm run typecheck

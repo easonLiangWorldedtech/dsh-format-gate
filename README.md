@@ -127,6 +127,8 @@ npm run preview:update  # rewrite docs/assets HTML and PNG screenshots
 npm run style:check  # reject colours and fonts outside the DSH design tokens
 npm run tokens:sync  # refresh scripts/dsh-tokens.json from a DSH checkout
 npm run docs:check   # verify the English/Chinese doc pairs stay aligned
+npm run preview:live  # capture the real GUI card from a running page (needs --url)
+npm run e2e:card     # gate fixtures end to end and capture the rendered card
 ```
 
 ## CI

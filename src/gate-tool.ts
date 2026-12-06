@@ -84,6 +84,32 @@ function renderReport(value: GateReport): ContentBlock[] {
  * @param runtime - plugin runtime.
  * @returns the tool definition.
  */
+/**
+ * Project one report onto the persisted card metadata.
+ * @param report - the tool result.
+ * @returns the card metadata.
+ */
+export function buildCardMeta(report: GateReport) {
+  return {
+    files: report.files.map((file) => ({
+      path: file.path,
+      language: file.language,
+      status: file.status,
+      errors: file.findings.filter((finding) => finding.severity === 'error').length,
+      warnings: file.findings.filter((finding) => finding.severity === 'warn').length,
+      formatted: file.formatted,
+      changed: file.changed,
+      findings: file.findings.slice(0, 20).map((finding) => ({
+        rule: finding.rule,
+        severity: finding.severity,
+        line: finding.line ?? null,
+        message: finding.message,
+      })),
+    })),
+    ok: report.ok,
+  }
+}
+
 export function buildGateTool(runtime: Runtime) {
   return defineTool({
     name: runtime.config.toolName,
@@ -144,25 +170,7 @@ export function buildGateTool(runtime: Runtime) {
         },
       },
       render: (_args, value) => renderReport(value as GateReport),
-      presentationMeta: (_args, value) =>
-        ((report: GateReport) => ({
-          files: report.files.map((file) => ({
-            path: file.path,
-            language: file.language,
-            status: file.status,
-            errors: file.findings.filter((finding) => finding.severity === 'error').length,
-            warnings: file.findings.filter((finding) => finding.severity === 'warn').length,
-            formatted: file.formatted,
-            changed: file.changed,
-            findings: file.findings.slice(0, 20).map((finding) => ({
-              rule: finding.rule,
-              severity: finding.severity,
-              line: finding.line ?? null,
-              message: finding.message,
-            })),
-          })),
-          ok: report.ok,
-        }))(value as GateReport),
+      presentationMeta: (_args, value) => buildCardMeta(value as GateReport),
     },
     presentCall: (args) => ({ card: 'generic', title: 'format gate', locations: args.paths.map((path) => ({ path })) }),
     async execute(args, exec) {
