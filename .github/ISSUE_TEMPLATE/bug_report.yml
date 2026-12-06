@@ -1,0 +1,44 @@
+name: Bug report
+description: A gate, formatter, card, or settings behaviour that is wrong.
+labels: [kind/bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. Please include a minimal reproduction.
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: Output of `npm view dsh-format-gate version`, or the profile patch version.
+    validations:
+      required: true
+  - type: input
+    id: dsh
+    attributes:
+      label: DSH version
+      description: The `dsh` runtime version you run.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the tool result, the card text, or the settings page state.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Files or arguments you passed to `format_gate`, or the config in your profile patch.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      render: text

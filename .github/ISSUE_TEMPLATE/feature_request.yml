@@ -1,0 +1,29 @@
+name: Feature request
+description: A format, rule, adapter, or workflow you want the plugin to support.
+labels: [kind/feature]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to gate or format, and what blocks you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: A format declaration, a rule id, an adapter contract, or a settings control.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Gate rules
+        - Auto-format
+        - Tool-call gate
+        - Settings page
+        - Web card
+        - Packaging or CI
+    validations:
+      required: true
