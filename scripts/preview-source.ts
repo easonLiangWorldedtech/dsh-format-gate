@@ -167,7 +167,7 @@ function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string, targ
     '.preview-dark,.preview-light{box-sizing:border-box;min-height:100vh;padding:14px}',
     '.preview-dark{background:var(--dsw-alias-bg-base,#161b22);color:var(--dsw-alias-label-primary,#e6edf3)}',
     '.preview-light{background:var(--dsw-alias-bg-base,#ffffff);color:var(--dsw-alias-label-primary,#111111)}',
-    '.frame{display:inline-block;min-width:720px}',
+    '.frame{display:flex;justify-content:center;width:668px}',
     '</style></head><body><div class="preview-' + theme + '"><div class="frame">' + body + '</div></div></body></html>',
   ].join('\n')
 }
