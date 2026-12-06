@@ -7,6 +7,7 @@ import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionRes
 import type { GateToolMapping, GateToolSpec } from './config.ts'
 import { resolveFormatOverrides } from './format.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
+import { SHELL_SPECS } from './shell.ts'
 import { applySeverities, genericGate } from './rules.ts'
 import type { Runtime } from './runtime.ts'
 import type { Finding, GateOptions } from './types.ts'
@@ -151,12 +152,20 @@ async function gateCall(
     const source = (args as Record<string, unknown>)[mapping.arg ?? 'code']
     if (typeof source !== 'string') return next()
     const parser = mapping.parser ?? 'typescript'
-    const prefix = PARSER_PREFIX[parser] ?? 'js'
     const options: GateOptions = { severities: baseConfig.rules, maxFindings: 20, signal: exec.signal }
-    const parsed = await genericGate(source, options, parser, ['parse'], [], {
-      parse: prefix + '-parse',
-      newline: prefix + '-trailing-newline',
-    })
+    const shell = SHELL_SPECS[parser]
+    const parsed =
+      shell === undefined
+        ? await genericGate(source, options, parser, ['parse'], [], {
+            parse: (PARSER_PREFIX[parser] ?? 'js') + '-parse',
+            newline: (PARSER_PREFIX[parser] ?? 'js') + '-trailing-newline',
+          })
+        : shell.check(source).map((issue) => ({
+            rule: shell.prefix + '-parse',
+            severity: 'error' as const,
+            ...(issue.line === undefined ? {} : { line: issue.line }),
+            message: issue.message,
+          }))
     const visible = applySeverities([...parsed, ...hiddenCharFindings(source, options)], baseConfig.rules)
     const errors = visible.filter((finding) => finding.severity === 'error')
     const warnings = visible.filter((finding) => finding.severity === 'warn')

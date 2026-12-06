@@ -8,7 +8,7 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 - **Hidden-character checks** — BOM, zero-width, bidi, control, and non-breaking-space characters.
 - **Tool-call gate** — optionally denies `write`/`edit` calls, plus any tool you list in `gate.tools` (MCP `write_file`, `str_replace_editor`, `run_code` through `kind: virtual`, or an explicit argument mapping), whose payload would fail the rules. Inline source is parsed before it runs, so a syntax error never reaches execution.
 - **Post-write formatting** — optionally formats the committed file after a successful `write`/`edit`, with no agent action.
-- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript, TypeScript, JSON, JSONC, CSS, SCSS, Less, and HTML.
+- **Extensible formats** — declare custom formats in config or register adapters from other plugins; built-ins are Markdown, YAML, JavaScript, TypeScript, JSON, JSONC, CSS, SCSS, Less, HTML, shell (`.sh`, `.bash`, `.zsh`), PowerShell (`.ps1`, `.psm1`, `.psd1`), and batch (`.cmd`, `.bat`).
 - **Configurable toggles** — runtime defaults plus per-preset, per-mode (`plan`/`execute`), and per-workspace overrides.
 
 ## Install
@@ -91,6 +91,8 @@ Precedence: defaults < preset < mode < workspace.
 `maxFileBytes`, `rules`, `formats`, `format`, `gate`, and `scopes` are volatile config fields. The browser half registers a `settings.section` page titled **Format gate** in the sidebar Settings panel, plus the `plugins.row.config` entry `dsh-format-gate#format-gate` for the Plugins page row.
 
 The page is a stack of cards: Files, Formatting, Tool-call gate, Rules (one selector per rule, grouped by Markdown, YAML, Hidden characters, Custom formats, with `default` / `off` / `warn` / `error`), Custom formats (add and remove a format, set its id, extensions, prettier parser, and gate rules), and Advanced for the `scopes` overrides. Custom format edits rebuild the declared adapters on the next tool call. Checkboxes and selects write immediately; numbers and JSON fields write on blur. Every save applies to the next tool call without remounting the plugin. `enabled`, `toolName`, and `formats` are mount-time fields: edit them in the profile patch, and HMR remounts the plugin.
+
+Shell adapters are gate-only: they check quotes, heredocs, here-strings, and bracket or parenthesis balance, and report `sh-parse`, `ps-parse`, or `cmd-parse`, so no formatter runs for them.
 
 ## Web card
 

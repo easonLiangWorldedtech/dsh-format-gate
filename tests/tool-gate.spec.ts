@@ -163,6 +163,31 @@ describe('gated tool mappings', () => {
     } as unknown as ToolExecution
     expect(((await listener(clean, allow)) as PreToolDecision).kind).toBe('allow')
   })
+  it('gates inline PowerShell commands', async () => {
+    const { listeners } = harness({
+      gate: { onToolCalls: true, tools: ['write', { name: 'pwsh', kind: 'virtual', arg: 'command', parser: 'ps' }] },
+    })
+    const listener = listeners.get('tools/pre-execute')!
+    const allow = () => Promise.resolve({ kind: 'allow' } as PreToolDecision)
+    const broken = {
+      callId: 'c',
+      rootCallId: 'c',
+      name: 'pwsh',
+      arguments: { command: 'Write-Host "oops' },
+      signal: new AbortController().signal,
+      token: Symbol('t'),
+    } as unknown as ToolExecution
+    expect(((await listener(broken, allow)) as PreToolDecision).kind).toBe('deny')
+    const clean = {
+      callId: 'c',
+      rootCallId: 'c',
+      name: 'pwsh',
+      arguments: { command: 'Write-Host ok' },
+      signal: new AbortController().signal,
+      token: Symbol('t'),
+    } as unknown as ToolExecution
+    expect(((await listener(clean, allow)) as PreToolDecision).kind).toBe('allow')
+  })
   it('reads a declared argument mapping', async () => {
     const { listeners } = harness({
       gate: {

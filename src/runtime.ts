@@ -18,6 +18,7 @@ import {
 import type { AppliedConfig, FormatSpecConfig, RootConfig } from './config.ts'
 import { fieldValue, snapshotConfig } from './config.ts'
 import { createRegistry, type FormatGateRegistry } from './registry.ts'
+import { shellAdapter } from './shell.ts'
 import { effectiveConfig, workspaceRootOf, type ScopeInputs } from './scopes.ts'
 
 /** Structural view of a live Agent; the plugin avoids depending on the agent package. */
@@ -86,6 +87,9 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
   registry.registerAdapter(scssAdapter())
   registry.registerAdapter(lessAdapter())
   registry.registerAdapter(htmlAdapter())
+  registry.registerAdapter(shellAdapter('sh'))
+  registry.registerAdapter(shellAdapter('ps'))
+  registry.registerAdapter(shellAdapter('cmd'))
   let customAdapters: (() => void)[] = []
   let formatsKey = ''
   /**
