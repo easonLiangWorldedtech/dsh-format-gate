@@ -105,7 +105,7 @@ interface FormatAdapter {
 ```
 
 - The registry (`ctx.formatGate`) resolves the adapter claiming a path's extension; the longest extension wins and duplicate claims fail at registration.
-- Built-in adapters: `markdown` (`.md`, `.markdown`), `yaml` (`.yaml`, `.yml`), `javascript` (`.js`, `.mjs`, `.cjs`, `.jsx`, prettier `babel`), `typescript` (`.ts`, `.mts`, `.cts`, `.tsx`, prettier `typescript`), `json` (`.json`, `.webmanifest`, prettier `json`), `jsonc` (`.jsonc`, prettier `jsonc`), `css` (`.css`), `scss` (`.scss`), `less` (`.less`), and `html` (`.html`, `.htm`). Each reports `<prefix>-parse` and `<prefix>-trailing-newline`, where the prefix is `js`, `json`, `css`, or `html`.
+- Built-in adapters: `markdown` (`.md`, `.markdown`), `yaml` (`.yaml`, `.yml`), `javascript` (`.js`, `.mjs`, `.cjs`, `.jsx`, prettier `babel`), `typescript` (`.ts`, `.mts`, `.cts`, `.tsx`, prettier `typescript`), `json` (`.json`, `.webmanifest`, prettier `json`), `jsonc` (`.jsonc`, prettier `jsonc`), `css` (`.css`), `scss` (`.scss`), `less` (`.less`), `html` (`.html`, `.htm`), `shell` (`.sh`, `.bash`, `.zsh`), `powershell` (`.ps1`, `.psm1`, `.psd1`), and `batch` (`.cmd`, `.bat`). Each reports `<prefix>-parse` and `<prefix>-trailing-newline`, where the prefix is `js`, `json`, `css`, `html`, `sh`, `ps`, or `cmd`. The shell adapters are gate-only and hand-written: they check unterminated quotes, heredocs, here-strings, backtick substitutions, and bracket or parenthesis balance.
 - Config-declared adapters (`formats`): `id`, `extensions`, optional `parser` (defaults to `id`), optional `gateRules` (defaults to `parse` and `trailing-newline`). Their formatter is the named prettier parser.
 - Programmatic adapters: `ctx.formatGate.registerAdapter(adapter)` from another plugin; the returned disposer removes the adapter. A programmatic adapter without `format` is gate-only.
 - Custom prettier parsers load through `format.plugins` (a cordis.yml `!!js(import('prettier-plugin-x'))` expression is supported) or an adapter's `prettierPlugin`.
@@ -141,6 +141,14 @@ With `gate.onToolCalls: true`, `tools/pre-execute` gates the payload of every to
           kind: virtual
           arg: code
           parser: typescript
+        - name: pwsh
+          kind: virtual
+          arg: command
+          parser: ps
+        - name: bash
+          kind: virtual
+          arg: command
+          parser: sh
 ```
 
 - Non-claimed extensions are skipped.

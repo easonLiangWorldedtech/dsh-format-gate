@@ -11,6 +11,7 @@ export type CatalogGroup =
   | 'JSON'
   | 'CSS'
   | 'HTML'
+  | 'Shell'
   | 'Hidden characters'
   | 'Custom formats'
   | 'Report'
@@ -45,6 +46,12 @@ export const RULE_CATALOG: readonly RuleCatalogEntry[] = [
   { id: 'css-trailing-newline', group: 'CSS', label: 'Missing final newline', default: 'error' },
   { id: 'html-parse', group: 'HTML', label: 'Parse error', default: 'error' },
   { id: 'html-trailing-newline', group: 'HTML', label: 'Missing final newline', default: 'error' },
+  { id: 'sh-parse', group: 'Shell', label: 'Shell syntax', default: 'error' },
+  { id: 'sh-trailing-newline', group: 'Shell', label: 'Shell final newline', default: 'error' },
+  { id: 'ps-parse', group: 'Shell', label: 'PowerShell syntax', default: 'error' },
+  { id: 'ps-trailing-newline', group: 'Shell', label: 'PowerShell final newline', default: 'error' },
+  { id: 'cmd-parse', group: 'Shell', label: 'Batch syntax', default: 'error' },
+  { id: 'cmd-trailing-newline', group: 'Shell', label: 'Batch final newline', default: 'error' },
   { id: 'hidden-bom', group: 'Hidden characters', label: 'Byte-order mark', default: 'warn' },
   { id: 'hidden-zero-width', group: 'Hidden characters', label: 'Zero-width character', default: 'error' },
   { id: 'hidden-bidi', group: 'Hidden characters', label: 'Bidi control', default: 'warn' },

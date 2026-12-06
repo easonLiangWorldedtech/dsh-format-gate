@@ -639,6 +639,7 @@ function settingsBody(
       JSON: 'json',
       CSS: 'css',
       HTML: 'html',
+      Shell: 'shell',
       'Hidden characters': 'hidden',
       'Custom formats': 'customFormats',
     }
