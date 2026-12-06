@@ -52,6 +52,16 @@ export interface FormatAdapter {
   prettierPlugin?: { readonly parsers: Record<string, unknown> }
 }
 
+/** One code window around a finding, for the card display. */
+export type Excerpt = {
+  /** Displayed first line number. */
+  start: number
+  /** Source lines from `start`. */
+  lines: string[]
+  /** Line number of the finding. */
+  line: number
+}
+
 /** Per-file row of the canonical tool output. */
 export interface FileReport {
   path: string
@@ -60,6 +70,8 @@ export interface FileReport {
   findings: Finding[]
   formatted: boolean
   changed: boolean
+  /** Code windows around the reported findings. */
+  excerpt?: Excerpt[]
 }
 
 /** Canonical `format_gate` output. */

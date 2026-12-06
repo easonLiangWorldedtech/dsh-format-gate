@@ -8,7 +8,7 @@ import { cleanMessage } from './text.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
 import { FindingCollector, applySeverities } from './rules.ts'
 import type { Runtime } from './runtime.ts'
-import type { FileReport, Finding, FormatAdapter, GateOptions, GateReport } from './types.ts'
+import type { Excerpt, FileReport, Finding, FormatAdapter, GateOptions, GateReport } from './types.ts'
 
 /**
  * Gate one source through an adapter and the hidden-character layer.
@@ -80,6 +80,32 @@ function renderReport(value: GateReport): ContentBlock[] {
 }
 
 /**
+ * Slice one code window per finding line so a card can show the offending line.
+ * @param source - file content.
+ * @param findings - reported findings with optional line numbers.
+ * @returns up to three windows of one preceding and one following line.
+ */
+function excerptOf(source: string | undefined, findings: Finding[]): Excerpt[] {
+  if (source === undefined) return []
+  const rows = source.split('\n')
+  const windows: Excerpt[] = []
+  for (const finding of findings) {
+    if (finding.line === undefined || finding.line < 1) continue
+    const index = finding.line - 1
+    if (index >= rows.length) continue
+    const start = Math.max(0, index - 1)
+    const end = Math.min(rows.length, index + 2)
+    windows.push({
+      start: start + 1,
+      line: finding.line,
+      lines: rows.slice(start, end).map((row) => (row.length > 160 ? row.slice(0, 157) + '…' : row)),
+    })
+    if (windows.length === 3) break
+  }
+  return windows
+}
+
+/**
  * Build the model-facing tool bound to a runtime.
  * @param runtime - plugin runtime.
  * @returns the tool definition.
@@ -100,6 +126,7 @@ export function buildCardMeta(report: GateReport) {
       warnings: file.findings.filter((finding) => finding.severity === 'warn').length,
       formatted: file.formatted,
       changed: file.changed,
+      excerpt: file.excerpt ?? [],
       findings: file.findings.slice(0, 20).map((finding) => ({
         rule: finding.rule,
         severity: finding.severity,
@@ -271,7 +298,8 @@ export function buildGateTool(runtime: Runtime) {
           (finding) => wanted === undefined || wanted.has(finding.rule),
         )
         if (visible.length >= maxFindings) truncated = true
-        files.push({ path, language, status, findings: visible.slice(0, maxFindings), formatted, changed })
+        const reported = visible.slice(0, maxFindings)
+        files.push({ path, language, status, findings: reported, formatted, changed, excerpt: excerptOf(source, reported) })
       }
       const errors = files.reduce(
         (total, file) => total + file.findings.filter((finding) => finding.severity === 'error').length,

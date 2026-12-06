@@ -10,7 +10,7 @@ function resultEvent(turn: number, files: unknown[]) {
 }
 
 function file(path: string, overrides: Record<string, unknown> = {}) {
-  return { path, language: 'typescript', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, findings: [], ...overrides }
+  return { path, language: 'typescript', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, excerpt: [], findings: [], ...overrides }
 }
 
 function context(state: unknown) {
@@ -60,7 +60,7 @@ describe('FormatGateTurnSummary', () => {
   }) as unknown as Record<string, unknown>
 
   it('renders the turn summary', () => {
-    const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true, findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }] })]), t: undefined } as never))
+    const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true, excerpt: [{ start: 11, line: 12, lines: ['export const probe = {', '  a: 1 c: 3', '}'] }], findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }] })]), t: undefined } as never))
     expect(html).toContain('format gate · this turn')
     expect(html).toContain('src/app.ts')
     expect(html).toContain('1 file(s)')
@@ -68,6 +68,8 @@ describe('FormatGateTurnSummary', () => {
     expect(html).toContain('<details')
     expect(html).toContain('js-parse:12')
     expect(html).toContain('expected')
+    expect(html).toContain('a: 1 c: 3')
+    expect(html).toContain('12 │')
   })
 
   it('renders nothing without a turn result', () => {

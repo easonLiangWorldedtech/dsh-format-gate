@@ -23,6 +23,8 @@ export interface TurnFile {
   readonly formatted: boolean
   /** Whether the rewritten content differs. */
   readonly changed: boolean
+  /** Code windows around the reported findings. */
+  readonly excerpt: readonly { start: number; line: number; lines: readonly string[] }[]
   /** First findings, already capped by the Host. */
   readonly findings: readonly { rule?: string; severity?: string; line?: number | null; message?: string }[]
 }
@@ -68,6 +70,11 @@ function filesOf(event: unknown): TurnFile[] | undefined {
       const record = asRecord(finding)
       return record === undefined ? [] : [record]
     }) : []
+    const excerpt = Array.isArray(file.excerpt) ? file.excerpt.flatMap((window) => {
+      const record = asRecord(window)
+      const lines = Array.isArray(record?.lines) ? record.lines.filter((line): line is string => typeof line === 'string') : []
+      return record === undefined || typeof record.start !== 'number' || typeof record.line !== 'number' ? [] : [{ start: record.start, line: record.line, lines }]
+    }) : []
     return [{
       path: file.path,
       language: typeof file.language === 'string' ? file.language : 'unknown',
@@ -76,6 +83,7 @@ function filesOf(event: unknown): TurnFile[] | undefined {
       warnings: typeof file.warnings === 'number' ? file.warnings : 0,
       formatted: file.formatted === true,
       changed: file.changed === true,
+      excerpt: excerpt as TurnFile['excerpt'],
       findings: findings as TurnFile['findings'],
     }]
   })
@@ -209,7 +217,29 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
         'details',
         { key: file.path, style: { display: 'grid', gap: 2 } },
         createElement('summary', { style: { alignItems: 'baseline', display: 'flex', gap: 6, minWidth: 0 }, title: summary }, label, count),
-        ...file.findings.map((finding, index) =>
+        ...file.findings.flatMap((finding, index) => {
+          const window = finding.line === undefined || finding.line === null ? undefined : (file.excerpt ?? []).find((entry) => entry.line === finding.line)
+          const severity = finding.severity === 'error' ? 'var(--dsw-alias-state-error-primary, #c62828)' : 'var(--dsw-alias-state-warn-primary, #ed6c02)'
+          const rows = window === undefined ? [] : window.lines.map((text, offset) => {
+            const lineNumber = window.start + offset
+            const hit = lineNumber === window.line
+            return createElement(
+              'div',
+              {
+                key: 'line-' + String(lineNumber),
+                style: {
+                  borderLeft: '3px solid ' + (hit ? severity : 'transparent'),
+                  color: hit ? severity : 'var(--dsw-alias-label-secondary, #6e7781)',
+                  paddingLeft: 6,
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-word',
+                },
+              },
+              String(lineNumber).padStart(3, ' ') + ' │ ' + text,
+            )
+          })
+          return [
+            ...rows,
           createElement(
             'div',
             {
@@ -222,7 +252,8 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
             },
             (finding.rule ?? 'rule') + (finding.line === undefined || finding.line === null ? '' : ':' + String(finding.line)) + '  ' + (finding.message ?? ''),
           ),
-        ),
+          ]
+        }),
       )
     }),  )
 }
