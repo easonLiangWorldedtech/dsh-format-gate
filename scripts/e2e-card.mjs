@@ -58,20 +58,16 @@ try {
   const React = require('react')
   const { renderToStaticMarkup } = require('react-dom/server')
   const tokens = JSON.parse(readFileSync(join(root, 'scripts', 'dsh-tokens.json'), 'utf8')).tokens
-  const resolveToken = (name, depth = 0) => {
+  const resolveToken = (name, theme, depth = 0) => {
     const entry = tokens[name]
     if (entry === undefined || depth > 6) return undefined
-    const raw = entry.dark ?? entry.light
+    const raw = theme === 'dark' ? entry.dark ?? entry.light : entry.light ?? entry.dark
     if (raw === null) return undefined
-    return raw.replace(/var\((--[a-z0-9-]+)(?:,\s*([^)]*))?\)/g, (_match, dependency, fallback) => resolveToken(dependency, depth + 1) ?? fallback ?? 'initial')
+    return raw.replace(/var\((--[a-z0-9-]+)(?:,\s*([^)]*))?\)/g, (_match, dependency, fallback) => resolveToken(dependency, theme, depth + 1) ?? fallback ?? 'initial')
   }
   const themeCss = (theme) => {
-    const selected = theme === 'dark' ? 'dark' : 'light'
     const entries = Object.keys(tokens).sort().flatMap((name) => {
-      const entry = tokens[name]
-      const raw = selected === 'dark' ? entry.dark ?? entry.light : entry.light ?? entry.dark
-      if (raw === null) return []
-      const value = resolveToken(name)
+      const value = resolveToken(name, theme)
       return value === undefined ? [] : [name + ':' + value + ';']
     })
     return '.preview-' + theme + '{' + entries.join('') + '}'
@@ -93,7 +89,7 @@ try {
   for (const theme of ['light', 'dark']) {
     const markup = renderToStaticMarkup(React.createElement(client.FormatGateCard, { phase: 'result', block: { phase: 'result', meta } }))
     const html = '<!doctype html><html><head><meta charset="utf-8"><style>' + themeCss(theme) +
-      'body{margin:0}.preview-' + theme + '{padding:14px;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#111)}' +
+      'body{margin:0}.preview-' + theme + '{box-sizing:border-box;min-height:100vh;padding:14px;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#111)}' +
       '.frame{max-width:640px}</style></head><body><div class="preview-' + theme + '"><div class="frame">' + markup + '</div></div></body></html>'
     if (!markup.includes('js-parse')) throw new Error('the card did not render the rule id')
     if (!markup.includes('1 error(s)') || !markup.includes('1 warning(s)')) throw new Error('the card did not render the aggregate counts')
