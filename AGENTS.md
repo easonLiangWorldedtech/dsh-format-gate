@@ -46,7 +46,7 @@ npm run docs:check     # English/Chinese pairs must stay aligned
 5. **Registrations are effects.** Slot, tool, and listener contributions go through `ctx.effect` or the registration disposer so disposal unwinds them.
 6. **Prettier config is resolved per file.** Formatting reads the nearest `.prettierrc`; do not hardcode repository style in the plugin.
 7. **Volatile fields apply live.** `maxFileBytes`, `rules`, `formats`, `format`, `gate`, and `scopes` are editable without remounting; `enabled` and `toolName` are mount-time.
-8. **Release flow.** Bump `version`, add `docs/releases/v<version>.md` with both the English notes and a `## 中文` section, run `npm run build && npm test`, commit, push, then `gh release create v<version> --notes-file …`.
+8. **Release flow.** Bump `version`, add `docs/releases/v<version>.md` and the mirrored `v<version>.zh.md` (same headings and bullets), run `npm run build && npm test`, commit, push, then `gh release create v<version> --notes-file …`.
 
 ## Definition of done
 
