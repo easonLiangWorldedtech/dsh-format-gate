@@ -813,18 +813,8 @@ function settingsBody(
       ),
     ]),
     cardSection(tr(t, 'rules', 'Rules'), ruleRows),
-    cardSection(tr(t, 'customFormats', 'Custom formats'), [
-      createElement(
-        'p',
-        { key: 'hint', style: { margin: 0, opacity: 0.7 } },
-        tr(
-          t,
-          'customFormatsHint',
-          'Each format declares the extensions it claims and the prettier parser to run. Edits apply on the next tool call.',
-        ),
-      ),
-      ...formatRows,
-    ]),
+    // Hidden until the editor validates parser availability and duplicate extensions; track ROADMAP.md.
+    // Config-level `formats` in the profile patch still works through the runtime adapter sync.
     cardSection(tr(t, 'advanced', 'Advanced: scope overrides (JSON)'), [
       createElement(
         'p',
