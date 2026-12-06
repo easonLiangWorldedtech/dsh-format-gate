@@ -35,6 +35,16 @@ export const en = {
   cardBlocked: 'blocked',
   cardRunning: 'running',
   cardError: 'error',
+  msgFileMissing: 'File does not exist',
+  msgFileUnreadable: 'File cannot be read',
+  msgFileTooLarge: 'File is larger than the configured limit',
+  msgUnsupportedFormat: 'No adapter claims this extension',
+  msgFormatFailed: 'The formatter rejected this file',
+  msgGateFailed: 'The gate failed while reading this file',
+  msgFormatWriteFailed: 'The formatted file could not be written back',
+  msgFormattingDisabled: 'Formatting is disabled in the configuration',
+  msgFormatterUnsupported: 'This adapter has no formatter',
+  cardOpen: 'open',
   cardFiles: 'file(s)',
   cardErrors: 'error(s)',
   cardWarnings: 'warning(s)',
@@ -132,6 +142,16 @@ export const zh = {
   cardBlocked: '已阻止',
   cardRunning: '运行中',
   cardError: '错误',
+  msgFileMissing: '文件不存在',
+  msgFileUnreadable: '无法读取文件',
+  msgFileTooLarge: '文件超过设定的上限',
+  msgUnsupportedFormat: '没有 adapter 支持此扩展名',
+  msgFormatFailed: '格式化器拒绝此文件',
+  msgGateFailed: '读取此文件时格式门禁失败',
+  msgFormatWriteFailed: '无法写回格式化后的文件',
+  msgFormattingDisabled: '配置已停用格式化',
+  msgFormatterUnsupported: '此 adapter 没有格式化器',
+  cardOpen: '打开',
   cardFiles: '个文件',
   cardErrors: '个错误',
   cardWarnings: '个警告',
@@ -227,6 +247,16 @@ export const zhHK = {
   cardBlocked: '已阻止',
   cardRunning: '執行中',
   cardError: '錯誤',
+  msgFileMissing: '檔案不存在',
+  msgFileUnreadable: '無法讀取檔案',
+  msgFileTooLarge: '檔案超過設定的上限',
+  msgUnsupportedFormat: '沒有 adapter 支援此副檔名',
+  msgFormatFailed: '格式化器拒絕此檔案',
+  msgGateFailed: '讀取此檔案時閘門失敗',
+  msgFormatWriteFailed: '無法寫回格式化後的檔案',
+  msgFormattingDisabled: '設定已停用格式化',
+  msgFormatterUnsupported: '此 adapter 沒有格式化器',
+  cardOpen: '開啟',
   cardFiles: '個檔案',
   cardErrors: '個錯誤',
   cardWarnings: '個警告',
@@ -325,4 +355,30 @@ export const RULE_LABELS: Record<string, FormatGateLocaleKey> = {
   'hidden-nbsp': 'ruleHiddenNbsp',
   parse: 'ruleParse',
   'trailing-newline': 'ruleTrailingNewline',
+}
+
+/** Status rule ids whose Host message has an equivalent UI string. */
+export const STATUS_MESSAGE_KEYS: Record<string, string> = {
+  'file-missing': 'msgFileMissing',
+  'file-unreadable': 'msgFileUnreadable',
+  'file-too-large': 'msgFileTooLarge',
+  'unsupported-format': 'msgUnsupportedFormat',
+  'format-failed': 'msgFormatFailed',
+  'gate-failed': 'msgGateFailed',
+  'format-write-failed': 'msgFormatWriteFailed',
+  'formatting-disabled': 'msgFormattingDisabled',
+  'formatter-unsupported': 'msgFormatterUnsupported',
+}
+
+/**
+ * Translate a status finding message, keeping parser messages verbatim.
+ * @param t - locale translator, when the slot supplies one.
+ * @param rule - the finding rule id.
+ * @param message - the Host message.
+ * @returns the localized sentence, or the original message.
+ */
+export function localizeFinding(t: ((key: FormatGateLocaleKey) => string) | undefined, rule: string | undefined, message: string): string {
+  if (t === undefined || rule === undefined) return message
+  const key = STATUS_MESSAGE_KEYS[rule] as FormatGateLocaleKey | undefined
+  return key === undefined ? message : t(key)
 }

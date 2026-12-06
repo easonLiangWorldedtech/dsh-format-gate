@@ -8,9 +8,19 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 
 ## Screenshots
 
-![The format_gate tool card in the light theme](docs/assets/preview-card-light-2x.png)
-
-![The format_gate tool card in the dark theme](docs/assets/preview-card-dark-2x.png)
+<table>
+  <tr><th></th><th>Light</th><th>Dark</th></tr>
+  <tr>
+    <td>Runtime card</td>
+    <td><img src="docs/assets/preview-card-light-2x.png" width="360" alt="Runtime card, light theme"></td>
+    <td><img src="docs/assets/preview-card-dark-2x.png" width="360" alt="Runtime card, dark theme"></td>
+  </tr>
+  <tr>
+    <td>Turn summary card</td>
+    <td><img src="docs/assets/preview-turn-light-2x.png" width="360" alt="Turn summary card, light theme"></td>
+    <td><img src="docs/assets/preview-turn-dark-2x.png" width="360" alt="Turn summary card, dark theme"></td>
+  </tr>
+</table>
 
 ## What it gives you
 

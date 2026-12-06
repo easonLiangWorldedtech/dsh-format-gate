@@ -3,6 +3,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FormatGateCard, FormatGateSettingsCard } from '../src/client.ts'
+import { FormatGateTurnSummary } from '../src/client-turn.ts'
 import { en, zh } from '../src/locales.ts'
 import tokensJson from './dsh-tokens.json' with { type: 'json' }
 
@@ -78,8 +79,29 @@ const cardRecord = {
   meta: {
     ok: false,
     files: [
-      { path: 'src/app.ts', language: 'typescript', status: 'ok', errors: 1, warnings: 0, formatted: true, changed: true, findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: 'comma expected' }] },
-      { path: 'docs/guide.md', language: 'markdown', status: 'ok', errors: 0, warnings: 1, formatted: false, changed: false, findings: [{ rule: 'md-trailing-whitespace', severity: 'warn', line: 4, message: 'trailing whitespace' }] },
+      {
+        path: 'src/app.ts',
+        language: 'typescript',
+        status: 'ok',
+        errors: 1,
+        warnings: 0,
+        formatted: true,
+        changed: true,
+        excerpt: [{ start: 11, line: 12, column: 8, length: 1, lines: ['export const probe = {', '  a: 1 c: 3,', '}'] }],
+        findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }],
+      },
+      {
+        path: 'docs/guide.md',
+        language: 'markdown',
+        status: 'ok',
+        errors: 0,
+        warnings: 1,
+        formatted: false,
+        changed: false,
+        excerpt: [{ start: 3, line: 4, column: 26, length: 3, lines: ['', 'line with trailing spaces   ', ''] }],
+        findings: [{ rule: 'md-trailing-whitespace', severity: 'warn', line: 4, message: 'trailing whitespace' }],
+      },
+      { path: 'docs/clean.md', language: 'markdown', status: 'ok', errors: 0, warnings: 0, formatted: false, changed: false, excerpt: [], findings: [] },
     ],
   },
   content: [],
@@ -116,8 +138,26 @@ function page(title: string, body: string, width: number, theme: 'dark' | 'light
  * @param translate - translator for the language.
  * @returns the HTML document.
  */
-function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string): string {
-  const body = renderToStaticMarkup(createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: translate }))
+/**
+ * Render one card on its own, in the requested theme.
+ * @param theme - theme name.
+ * @param translate - translator for the language.
+ * @param target - which card to render.
+ * @returns the HTML document.
+ */
+function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string, target: 'tool' | 'turn'): string {
+  const openFile = (): void => undefined
+  const toolCard = renderToStaticMarkup(
+    createElement(FormatGateCard, { phase: 'result', block: cardRecord, t: translate, openFile }),
+  )
+  const turnData = { files: cardRecord.meta.files }
+  const owner = {
+    turn: { data: { get: (key: string) => (key === 'formatGate' ? turnData : undefined) } },
+    seq: 1,
+    openFile,
+  }
+  const tailCard = renderToStaticMarkup(createElement(FormatGateTurnSummary, { ...owner, t: translate } as never))
+  const body = target === 'tool' ? toolCard : tailCard
   return [
     '<!doctype html>',
     '<html><head><meta charset="utf-8">',
@@ -137,9 +177,13 @@ function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string): str
  */
 export function renderPreview(): Record<string, string> {
   return {
-    'preview-card-light-2x': cardPage('light', tEn),
-    'preview-card-dark-2x': cardPage('dark', tEn),
-    'preview-card-light-2x.zh': cardPage('light', tZh),
-    'preview-card-dark-2x.zh': cardPage('dark', tZh),
+    'preview-card-light-2x': cardPage('light', tEn, 'tool'),
+    'preview-card-dark-2x': cardPage('dark', tEn, 'tool'),
+    'preview-card-light-2x.zh': cardPage('light', tZh, 'tool'),
+    'preview-card-dark-2x.zh': cardPage('dark', tZh, 'tool'),
+    'preview-turn-light-2x': cardPage('light', tEn, 'turn'),
+    'preview-turn-dark-2x': cardPage('dark', tEn, 'turn'),
+    'preview-turn-light-2x.zh': cardPage('light', tZh, 'turn'),
+    'preview-turn-dark-2x.zh': cardPage('dark', tZh, 'turn'),
   }
 }

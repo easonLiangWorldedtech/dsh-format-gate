@@ -48,9 +48,9 @@ export class FindingCollector {
    * Record one finding when its rule is enabled.
    * @param rule - rule id.
    * @param message - model-facing explanation.
-   * @param position - optional line and column.
+   * @param position - optional line, column, and range length.
    */
-  add(rule: string, message: string, position?: { line?: number; column?: number }): void {
+  add(rule: string, message: string, position?: { line?: number; column?: number; length?: number }): void {
     const severity = severityOf(this.options, rule)
     if (severity === 'off') return
     if (this.collected.length >= this.options.maxFindings) {
@@ -123,6 +123,7 @@ export function markdownGate(source: string, options: GateOptions): Finding[] {
         collector.add('md-trailing-whitespace', 'trailing whitespace', {
           line: lineNumber,
           column: line.length - trailing[0].length + 1,
+          length: trailing[0].length,
         })
     }
   }

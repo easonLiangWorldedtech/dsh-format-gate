@@ -1,6 +1,6 @@
 {
   "name": "dsh-format-gate",
-  "version": "0.16.6",
+  "version": "0.17.0",
   "description": "DSH bundle plugin that gates and auto-formats Markdown, YAML, and extensible formats, including hidden-character checks.",
   "type": "module",
   "license": "MIT",

@@ -98,6 +98,8 @@ function excerptOf(source: string | undefined, findings: Finding[]): Excerpt[] {
     windows.push({
       start: start + 1,
       line: finding.line,
+      ...finding.column === undefined ? {} : { column: finding.column },
+      ...finding.length === undefined ? {} : { length: finding.length },
       lines: rows.slice(start, end).map((row) => (row.length > 160 ? row.slice(0, 157) + '…' : row)),
     })
     if (windows.length === 3) break
@@ -186,6 +188,7 @@ export function buildGateTool(runtime: Runtime) {
                       severity: { type: 'string' },
                       line: { type: 'number' },
                       column: { type: 'number' },
+                      length: { type: 'number' },
                       message: { type: 'string' },
                     },
                   },
@@ -200,6 +203,8 @@ export function buildGateTool(runtime: Runtime) {
                     properties: {
                       start: { type: 'number' },
                       line: { type: 'number' },
+                      column: { type: 'number' },
+                      length: { type: 'number' },
                       lines: { type: 'array', items: { type: 'string' } },
                     },
                   },

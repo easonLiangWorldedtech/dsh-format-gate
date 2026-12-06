@@ -55,7 +55,7 @@ if (update) {
   } else {
     for (const name of Object.keys(rendered)) {
       const png = join(assets, name + '.png')
-      const captured = await captureElement(pathToFileURL(join(assets, name + '.html')).href, { out: png, padding: 14, scale: 2 })
+      const captured = await captureElement(pathToFileURL(join(assets, name + '.html')).href, { out: png, padding: 14, scale: 2, selector: '.frame' })
       console.log('captured ' + captured.path + ' (' + captured.width + 'x' + captured.height + ' at 2x)')
     }
   }

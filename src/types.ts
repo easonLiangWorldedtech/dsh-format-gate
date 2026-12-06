@@ -13,6 +13,8 @@ export interface Finding {
   line?: number
   /** 1-based codepoint column within the line, when the rule knows it. */
   column?: number
+  /** Codepoint length of the offending range, when the rule knows it. */
+  length?: number
   /** Model-facing explanation. */
   message: string
 }
@@ -60,6 +62,10 @@ export type Excerpt = {
   lines: string[]
   /** Line number of the finding. */
   line: number
+  /** 1-based column of the offending range. */
+  column?: number
+  /** Codepoint length of the offending range. */
+  length?: number
 }
 
 /** Per-file row of the canonical tool output. */

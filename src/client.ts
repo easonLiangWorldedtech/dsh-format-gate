@@ -9,7 +9,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { RULE_CATALOG, SETTINGS_GROUPS } from './catalog.ts'
-import { DICTIONARIES, RULE_LABELS, type FormatGateLocaleKey } from './locales.ts'
+import { DICTIONARIES, RULE_LABELS, localizeFinding, type FormatGateLocaleKey } from './locales.ts'
+import { STATUS_COLORS, MUTED, DANGER, WARNING, SUCCESS, cardStyleTag, chip, codeWindowRows, findingRow, openFileButton, outcomeLabel, outcomeOf, type CardExcerpt } from './client-parts.ts'
 import { FormatGateTurnSummary, formatGateTurnDefinition } from './client-turn.ts'
 
 export const NS = 'formatGate' as const
@@ -38,6 +39,7 @@ export interface CardFile {
   readonly formatted?: boolean
   readonly changed?: boolean
   readonly findings?: readonly CardFinding[]
+  readonly excerpt?: readonly CardExcerpt[]
 }
 
 /** Card data derived from one tool call record. */
@@ -110,19 +112,6 @@ export function cardView(record: RecordLike): CardView {
   return { ok, failed, files, pendingPaths, fallbackText }
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  ok: 'var(--dsw-alias-state-success-primary, #2e7d32)',
-  missing: 'var(--dsw-alias-state-error-primary, #c62828)',
-  unreadable: 'var(--dsw-alias-state-error-primary, #c62828)',
-  'too-large': 'var(--dsw-alias-state-warn-primary, #ed6c02)',
-  'unsupported-format': 'var(--dsw-alias-state-warn-primary, #ed6c02)',
-}
-
-const MUTED = 'var(--dsw-alias-label-secondary, #6e7781)'
-const DANGER = 'var(--dsw-alias-state-error-primary, #c62828)'
-const WARNING = 'var(--dsw-alias-state-warn-primary, #ed6c02)'
-const SUCCESS = 'var(--dsw-alias-state-success-primary, #2e7d32)'
-
 /**
  * Colour representing the call outcome.
  * @param ok - pass flag, null while running.
@@ -154,26 +143,6 @@ function tr(t: Translate | undefined, key: FormatGateLocaleKey, fallback: string
  * @param filled - fill with the colour instead of outlining it.
  * @returns the chip element.
  */
-function chip(label: string, color: string, key: string, filled = false): ReactElement {
-  return createElement(
-    'span',
-    {
-      key,
-      style: {
-        background: filled ? color : 'transparent',
-        border: '1px solid ' + color,
-        borderRadius: 999,
-        color: filled ? 'var(--dsw-alias-label-on-color, #ffffff)' : color,
-        fontSize: 10.5,
-        fontWeight: 500,
-        lineHeight: '16px',
-        padding: '0 8px',
-        whiteSpace: 'nowrap',
-      },
-    },
-    label,
-  )
-}
 
 /**
  * Render the first line of one file row.
@@ -181,9 +150,12 @@ function chip(label: string, color: string, key: string, filled = false): ReactE
  * @param t - locale translator.
  * @returns the row header element.
  */
-function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
-  const status = file.status ?? 'unknown'
-  const color = STATUS_COLORS[status] ?? MUTED
+function fileHeading(
+  file: CardFile,
+  t: Translate | undefined,
+  openFile: ((file: string, options?: { line?: number }) => void) | undefined,
+): ReactElement {
+  const outcome = outcomeOf(file)
   return createElement(
     'div',
     { style: { alignItems: 'center', display: 'flex', gap: 6, minWidth: 0 } },
@@ -191,8 +163,10 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
       'span',
       {
         style: {
+          flex: '1 1 auto',
           fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
           fontSize: 11.5,
+          minWidth: 0,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -200,7 +174,7 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
       },
       file.path ?? '(unknown)',
     ),
-    chip(status, color, 'status'),
+    chip(outcomeLabel(outcome.key, t), outcome.color, 'status', false, 'fg-row-chip'),
     file.formatted === true
       ? chip(
           file.changed === true
@@ -223,8 +197,19 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
         { key: 'w', style: { color: (file.warnings ?? 0) > 0 ? WARNING : MUTED } },
         String(file.warnings ?? 0) + 'W',
       ),
+      openFileButton(file.path ?? '', firstLineOf(file), openFile, tr(t, 'cardOpen', 'open'), 'open'),
     ),
   )
+}
+
+/**
+ * First line reported for one file.
+ * @param file - the file row.
+ * @returns the line, or undefined when no finding carries one.
+ */
+function firstLineOf(file: CardFile): number | undefined {
+  for (const finding of file.findings ?? []) if (typeof finding.line === 'number' && finding.line > 0) return finding.line
+  return undefined
 }
 
 /**
@@ -235,27 +220,10 @@ function fileHeading(file: CardFile, t: Translate | undefined): ReactElement {
  */
 function findingLines(file: CardFile, t: Translate | undefined): ReactElement[] {
   const findings = file.findings ?? []
-  const lines: ReactElement[] = findings.slice(0, 3).map((finding, index) =>
-    createElement(
-      'div',
-      {
-        key: (finding.rule ?? '?') + ':' + String(finding.line ?? '-') + ':' + String(index),
-        style: { alignItems: 'baseline', display: 'flex', gap: 6, fontSize: 11.5 },
-      },
-      createElement(
-        'span',
-        {
-          style: {
-            color: finding.severity === 'error' ? DANGER : WARNING,
-            fontFamily: 'var(--dsw-font-markdown-code-font-family, ui-monospace, monospace)',
-            whiteSpace: 'nowrap',
-          },
-        },
-        (finding.rule ?? '?') + (finding.line == null ? '' : ':' + String(finding.line)),
-      ),
-      createElement('span', { style: { opacity: 0.85 } }, finding.message ?? ''),
-    ),
-  )
+  const lines: ReactElement[] = findings.slice(0, 3).flatMap((finding, index) => [
+    ...codeWindowRows(file.excerpt, finding.line, finding.severity, 'win-' + String(index)),
+    findingRow(finding.rule, finding.line, finding.severity, finding.message ?? '', t, 'f-' + String(index)),
+  ])
   if (findings.length > 3) {
     lines.push(
       createElement(
@@ -277,6 +245,7 @@ export function FormatGateCard(props: {
   phase?: string
   block?: RecordLike
   t?: Translate | undefined
+  openFile?: ((file: string, options?: { line?: number }) => void) | undefined
 }): ReactElement | null {
   const block = props.block
   const t = props.t
@@ -326,7 +295,7 @@ export function FormatGateCard(props: {
     createElement(
       'div',
       { key: file.path ?? file.language, style: { display: 'grid', gap: 3, paddingTop: 8 } },
-      fileHeading(file, t),
+      fileHeading(file, t, props.openFile),
       ...findingLines(file, t),
     ),
   )
@@ -365,6 +334,7 @@ export function FormatGateCard(props: {
         borderRadius: 'var(--dsw-radius-md, 12px)',
         boxSizing: 'border-box',
         color: 'var(--dsw-alias-label-primary, inherit)',
+        containerType: 'inline-size',
         display: 'grid',
         fontSize: 12,
         maxWidth: 640,

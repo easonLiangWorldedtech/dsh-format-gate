@@ -27,12 +27,13 @@ mkdirSync(outDir, { recursive: true })
 try {
   writeFileSync(join(workspace, 'broken.ts'), 'export const data = { a: 1 b: 2 }\n')
   writeFileSync(join(workspace, 'notes.md'), '# Notes\n\nsome line with trailing spaces   \n')
+  writeFileSync(join(workspace, 'clean.ts'), 'export const clean = { a: 1, b: 2 }\n')
 
   const context = { on: () => () => undefined, get: () => undefined }
   const runtime = createRuntime(context, resolveConfig({}))
   const tool = buildGateTool(runtime)
   const report = await tool.execute(
-    { paths: [join(workspace, 'broken.ts'), join(workspace, 'notes.md')], format: false },
+    { paths: [join(workspace, 'broken.ts'), join(workspace, 'notes.md'), join(workspace, 'clean.ts')], format: false },
     {
       callId: 'e2e-1',
       rootCallId: 'e2e-1',
@@ -75,7 +76,26 @@ try {
 
   const binary = findBrowser()
 
+  // The excerpt range must cover the offending text, not a neighbour.
+  const rangeOf = (fileName, rule) => {
+    const file = report.files.find((entry) => entry.path.endsWith(fileName))
+    if (file === undefined) throw new Error('missing file ' + fileName)
+    const finding = (file.findings ?? []).find((entry) => entry.rule === rule)
+    if (finding === undefined) throw new Error('missing rule ' + rule)
+    const window = (file.excerpt ?? []).find((entry) => entry.line === finding.line)
+    if (window === undefined) throw new Error('missing excerpt for ' + rule)
+    const source = window.lines[finding.line - window.start]
+    const column = window.column ?? finding.column
+    if (column === undefined) throw new Error('missing column for ' + rule)
+    return { source, column, length: window.length ?? 1, slice: source.slice(column - 1, column - 1 + (window.length ?? 1)) }
+  }
+  const parseRange = rangeOf('broken.ts', 'js-parse')
+  if (!/\S/.test(parseRange.slice)) throw new Error('parse range highlights whitespace: ' + JSON.stringify(parseRange.slice))
+  const spaceRange = rangeOf('notes.md', 'md-trailing-whitespace')
+  if (spaceRange.slice !== '   ') throw new Error('trailing range is ' + JSON.stringify(spaceRange.slice))
+
   const meta = buildCardMeta(report)
+  const turnModule = await lib('client-turn.js')
 
   for (const theme of ['light', 'dark']) {
     const markup = renderToStaticMarkup(React.createElement(client.FormatGateCard, { phase: 'result', block: { phase: 'result', meta } }))
@@ -90,6 +110,32 @@ try {
       const png = join(outDir, 'card-' + theme + '.png')
       const captured = await captureElement(pathToFileURL(page).href, { out: png, padding: 14, scale: 2 })
       console.log('e2e card (' + theme + '): ' + captured.path + ' (' + captured.width + 'x' + captured.height + ' at 2x)')
+    }
+  }
+  for (const theme of ['light', 'dark']) {
+    const owner = {
+      turn: { data: { get: (key) => (key === 'formatGate' ? { files: meta.files } : undefined) } },
+      seq: 1,
+      openFile: () => undefined,
+    }
+    const markup = renderToStaticMarkup(React.createElement(turnModule.FormatGateTurnSummary, owner))
+    if (!markup.includes('js-parse')) throw new Error('the summary did not render the rule id')
+    if (!markup.includes('open')) throw new Error('the summary did not render the open button')
+    if (!markup.includes('--dsw-static-amber-400')) throw new Error('the summary did not render the warning range tint')
+    if (!markup.includes('>   <')) throw new Error('the summary did not highlight the trailing spaces')
+    if (!markup.includes('data-format-gate-row="expandable"')) throw new Error('the summary did not render an expandable row')
+    if (!markup.includes('3 file(s)')) throw new Error('the summary did not render the file count')
+    if (!markup.includes('1 error(s)') || !markup.includes('1 warning(s)')) throw new Error('the summary did not render the aggregate counts')
+    if (markup.includes('NaN') || markup.includes('undefined')) throw new Error('the summary rendered a missing value')
+    const html = '<!doctype html><html><head><meta charset="utf-8"><style>' + themeCss(theme) +
+      'body{margin:0}.preview-' + theme + '{box-sizing:border-box;min-height:100vh;padding:14px;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#111)}' +
+      '.frame{max-width:640px}</style></head><body><div class="preview-' + theme + '"><div class="frame">' + markup + '</div></div></body></html>'
+    const page = join(outDir, 'turn-summary-' + theme + '.html')
+    writeFileSync(page, html)
+    if (binary !== undefined) {
+      const png = join(outDir, 'turn-summary-' + theme + '.png')
+      const captured = await captureElement(pathToFileURL(page).href, { out: png, padding: 14, scale: 2 })
+      console.log('e2e turn summary (' + theme + '): ' + captured.path + ' (' + captured.width + 'x' + captured.height + ' at 2x)')
     }
   }
   if (binary === undefined) console.log('e2e card: no browser found, rendered HTML only')

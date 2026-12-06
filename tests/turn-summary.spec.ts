@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { buildCardMeta } from '../src/gate-tool.ts'
-import { FormatGateTurnSummary, formatGateTurnDefinition } from '../src/client-turn.ts'
+import { FormatGateTurnSummary, formatGateTurnDefinition, openLineOf } from '../src/client-turn.ts'
 
 const startEvent = { type: 'turn/start', seq: 1, data: { turn: 7 } }
 
@@ -22,6 +22,15 @@ describe('formatGateTurnDefinition', () => {
     expect(formatGateTurnDefinition.match(startEvent as never)).toEqual({ id: '7', role: 'start' })
     expect(formatGateTurnDefinition.match(resultEvent(7, [file('a.ts')]) as never)).toEqual({ id: '7', role: 'update' })
     expect(formatGateTurnDefinition.match({ type: 'tool/result', data: { meta: {} } } as never)).toBeNull()
+  })
+
+  it('keeps the excerpt range through the fold', () => {
+    const call = { type: 'tool/call', seq: 3, data: { turn: 7, step: 1, callId: 'call-1', name: 'run_code', arguments: '{}' } }
+    formatGateTurnDefinition.match(call as never)
+    const dispatch = { type: 'tool/ptc-dispatch', seq: 4, data: { rootCallId: 'call-1', parentCallId: 'call-1', subCallId: 's', name: 'format_gate', isError: false, content: '', meta: { gate: 'format-gate', ok: false, files: [{ path: 'a.ts', language: 'typescript', status: 'ok', errors: 1, warnings: 0, formatted: false, changed: false, findings: [{ rule: 'js-parse', severity: 'error', line: 2, message: 'x' }], excerpt: [{ start: 1, line: 2, column: 8, length: 1, lines: ['a', 'b', 'c'] }] }] } } }
+    const started = (formatGateTurnDefinition.start as never as (c: unknown, m: unknown) => { turn: number; files: Map<string, unknown> })(context(undefined), { event: { type: 'turn/start', data: { turn: 7 } } })
+    const updated = (formatGateTurnDefinition.update as never as (c: unknown, m: unknown) => { files: Map<string, { excerpt: { column?: number; length?: number }[] }> })({ ...context(started), state: started }, { event: dispatch })
+    expect(updated.files.get('a.ts')?.excerpt[0]).toMatchObject({ column: 8, length: 1 })
   })
 
   it('attributes a PTC dispatch result to the turn of its parent call', () => {
@@ -61,7 +70,8 @@ describe('FormatGateTurnSummary', () => {
 
   it('renders the turn summary', () => {
     const html = renderToStaticMarkup(FormatGateTurnSummary({ ...owner([file('src/app.ts', { errors: 1, formatted: true, changed: true, excerpt: [{ start: 11, line: 12, lines: ['export const probe = {', '  a: 1 c: 3', '}'] }], findings: [{ rule: 'js-parse', severity: 'error', line: 12, message: "',' expected" }] })]), t: undefined } as never))
-    expect(html).toContain('format gate · this turn')
+    expect(html).toContain('format gate')
+    expect(html).toContain('blocked')
     expect(html).toContain('src/app.ts')
     expect(html).toContain('1 file(s)')
     expect(html).toContain('1 error(s)')
@@ -70,6 +80,21 @@ describe('FormatGateTurnSummary', () => {
     expect(html).toContain('expected')
     expect(html).toContain('a: 1 c: 3')
     expect(html).toContain('12 │')
+  })
+
+  it('localizes status findings and keeps parser messages', () => {
+    const localized = { ...owner([
+      file('missing.md', { findings: [{ rule: 'file-missing', severity: 'error', line: null, message: 'file does not exist' }] }),
+      file('bad.ts', { errors: 1, findings: [{ rule: 'js-parse', severity: 'error', line: 3, message: "')' expected" }] }),
+    ]), t: (key: string) => (key === 'msgFileMissing' ? '檔案不存在' : key) }
+    const html = renderToStaticMarkup(FormatGateTurnSummary(localized as never))
+    expect(html).toContain('檔案不存在')
+    expect(html).toContain('expected')
+  })
+
+  it('opens the file at the first reported line', () => {
+    expect(openLineOf(file('a.ts', { findings: [{ rule: 'js-parse', severity: 'error', line: 7, message: 'x' }] }) as never)).toBe(7)
+    expect(openLineOf(file('b.ts') as never)).toBeUndefined()
   })
 
   it('renders nothing without a turn result', () => {
