@@ -44,6 +44,8 @@ export interface CardFile {
 export interface CardView {
   /** Whether every file passed; null while the call is still running. */
   readonly ok: boolean | null
+  /** Whether the tool call itself failed. */
+  readonly failed: boolean
   /** File rows from the persisted result metadata. */
   readonly files: readonly CardFile[]
   /** Requested paths read from the call arguments while no result exists yet. */
@@ -54,6 +56,8 @@ export interface CardView {
 
 interface RecordLike {
   readonly phase?: string
+  readonly isError?: boolean
+  readonly error?: { readonly code?: string; readonly message?: string }
   readonly argsRaw?: string
   readonly call?: { readonly argsRaw?: string } | null
   readonly meta?: unknown
@@ -98,10 +102,12 @@ export function cardView(record: RecordLike): CardView {
   const files = Array.isArray(meta?.files)
     ? meta.files.filter((entry): entry is CardFile => asRecord(entry) !== undefined)
     : []
-  const ok = typeof meta?.ok === 'boolean' ? meta.ok : null
+  const failed = record.isError === true || record.error !== undefined
+  const ok = failed ? false : typeof meta?.ok === 'boolean' ? meta.ok : null
   const pendingPaths =
     files.length > 0 ? [] : pathsOf(record.phase === 'result' ? record.call?.argsRaw : record.argsRaw)
-  return { ok, files, pendingPaths, fallbackText: files.length > 0 ? null : textOf(record.content) }
+  const fallbackText = files.length > 0 ? null : (failed ? record.error?.message ?? textOf(record.content) : textOf(record.content))
+  return { ok, failed, files, pendingPaths, fallbackText }
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -280,7 +286,9 @@ export function FormatGateCard(props: {
   const warnings = view.files.reduce((total, file) => total + (file.warnings ?? 0), 0)
   const state = stateColor(view.ok)
   const badge =
-    view.ok === null
+    view.failed
+      ? tr(t, 'cardError', 'error')
+      : view.ok === null
       ? tr(t, 'cardRunning', 'running')
       : view.ok
         ? tr(t, 'cardOk', 'ok')
@@ -341,7 +349,7 @@ export function FormatGateCard(props: {
     view.fallbackText !== null
       ? createElement(
           'pre',
-          { style: { fontSize: 11.5, margin: '6px 0 0', whiteSpace: 'pre-wrap' } },
+          { style: { color: view.failed ? DANGER : undefined, fontSize: 11.5, margin: '6px 0 0', whiteSpace: 'pre-wrap' } },
           view.fallbackText,
         )
       : null
@@ -349,7 +357,7 @@ export function FormatGateCard(props: {
     'div',
     {
       'data-format-gate-card': 'card',
-      'data-format-gate-state': view.ok === null ? 'running' : view.ok ? 'ok' : 'blocked',
+      'data-format-gate-state': view.failed ? 'error' : view.ok === null ? 'running' : view.ok ? 'ok' : 'blocked',
       style: {
         background: 'var(--dsw-alias-card-fill, transparent)',
         border: '1px solid ' + state,

@@ -33,6 +33,18 @@ const resultRecord = {
 }
 
 describe('cardView', () => {
+  it('marks a failed call as an error with the tool message', () => {
+    const view = cardView({
+      phase: 'result',
+      isError: true,
+      error: { message: 'invalid output: excerpt' },
+      content: [{ type: 'text', text: 'invalid output: excerpt' }],
+    })
+    expect(view.ok).toBe(false)
+    expect(view.failed).toBe(true)
+    expect(view.fallbackText).toBe('invalid output: excerpt')
+  })
+
   it('reads file rows and the pass flag from result metadata', () => {
     const view = cardView(resultRecord)
     expect(view.ok).toBe(false)
