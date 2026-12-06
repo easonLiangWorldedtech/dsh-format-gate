@@ -206,7 +206,7 @@ Only the root fields are validated by the loader schema; scope `config` objects 
 
 ## Turn summary card
 
-A client definition (`kind: 'formatGate'`) matches `turn/start` and every `tool/result` whose metadata carries `gate: 'format-gate'`, folds the files per path for that turn, and publishes turn-scoped data. The plugin registers one `conversation.chat.turnTail` entry, so the chat renders a compact summary under the closing assistant reply of that turn; a turn without format activity renders nothing. The summary derives from persisted results only, starts no new session event, and the registration is skipped when the chat service is absent.
+A client definition (`kind: 'formatGate'`) matches `turn/start`, every `tool/result`, and every `tool/ptc-dispatch` whose metadata carries `gate: 'format-gate'`; a PTC dispatch inherits the turn of its recorded parent call, folds the files per path for that turn, and publishes turn-scoped data. The plugin registers one `conversation.chat.turnTail` entry, so the chat renders a compact summary under the closing assistant reply of that turn; a turn without format activity renders nothing. The summary derives from persisted results only, starts no new session event, and the registration is skipped when the chat service is absent.
 
 ## Web card
 

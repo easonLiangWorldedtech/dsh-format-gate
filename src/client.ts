@@ -1025,19 +1025,16 @@ export function FormatGateSection(props: SectionProps): ReactElement | null {
  * @param ctx - browser plugin context carrying the slot registry.
  */
 export function apply(ctx: Context): void {
-  console.info('[dsh-format-gate] client apply')
   const t = ctx.locale.bind(NS) as unknown as Translate
   ctx.effect(() => ctx.locale.register(NS, DICTIONARIES), 'dsh-format-gate: dictionaries')
   try {
     ctx.slots.inject('tool.call.toolview', () => {
-      console.info('[dsh-format-gate] tool.call.toolview declared')
       return ctx.slots.register(
         { name: 'tool.call.toolview', key: 'format_gate', locale: NS },
         FormatGateCard as unknown as ComponentType<never>,
       )
     })
     ctx.slots.inject('plugins.row.config', () => {
-      console.info('[dsh-format-gate] plugins.row.config declared')
       return ctx.slots.register(
         { name: 'plugins.row.config', key: 'dsh-format-gate#format-gate', locale: NS },
         FormatGateSettingsCard as unknown as ComponentType<never>,
@@ -1045,7 +1042,6 @@ export function apply(ctx: Context): void {
     })
     // The chat surface is optional: a headless composition keeps the tool card only.
     ctx.inject(['uiConversation'], (inner: Context & { uiConversation: { events: { register(definition: unknown): () => void } } }) => {
-      console.info('[dsh-format-gate] uiConversation ready')
       inner.effect(() => inner.uiConversation.events.register(formatGateTurnDefinition))
       inner.slots.inject('conversation.chat.turnTail', () =>
         inner.slots.register(
@@ -1057,14 +1053,12 @@ export function apply(ctx: Context): void {
 
     // The settings service may mount after this plugin, so wait for it instead of failing.
     ctx.inject(['configForms'], (inner: Context & { configForms: { get(ns: string): ConfigFormLike | undefined } }) => {
-      console.info('[dsh-format-gate] configForms ready')
       const configForm = inner.configForms.get('format-gate')
       if (configForm === undefined) {
         console.warn('[dsh-format-gate] configForms has no format-gate namespace')
         return
       }
       inner.slots.inject('settings.section', () => {
-        console.info('[dsh-format-gate] settings.section declared')
         return inner.slots.register(
           {
             name: 'settings.section',
@@ -1086,3 +1080,4 @@ export function apply(ctx: Context): void {
     console.error('[dsh-format-gate] client apply failed', error)
   }
 }
+

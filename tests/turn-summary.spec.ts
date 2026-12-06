@@ -24,6 +24,15 @@ describe('formatGateTurnDefinition', () => {
     expect(formatGateTurnDefinition.match({ type: 'tool/result', data: { meta: {} } } as never)).toBeNull()
   })
 
+  it('attributes a PTC dispatch result to the turn of its parent call', () => {
+    const call = { type: 'tool/call', seq: 3, data: { turn: 7, step: 1, callId: 'call-1', name: 'run_code', arguments: '{}' } }
+    expect(formatGateTurnDefinition.match(call as never)).toBeNull()
+    const dispatch = { type: 'tool/ptc-dispatch', seq: 4, data: { rootCallId: 'call-1', parentCallId: 'call-1', subCallId: 'sub-1', name: 'format_gate', isError: false, content: '', meta: { gate: 'format-gate', ok: false, files: [file('b.ts')] } } }
+    expect(formatGateTurnDefinition.match(dispatch as never)).toEqual({ id: '7', role: 'update' })
+    const orphan = { ...dispatch, data: { ...dispatch.data, rootCallId: 'call-2', parentCallId: 'call-2' } }
+    expect(formatGateTurnDefinition.match(orphan as never)).toBeNull()
+  })
+
   it('keeps the latest result per path', () => {
     const started = (formatGateTurnDefinition.start as never as (c: unknown, m: unknown, r: unknown) => { turn: number; files: Map<string, unknown> })(context(undefined), { event: startEvent }, {})
     expect(started.turn).toBe(7)

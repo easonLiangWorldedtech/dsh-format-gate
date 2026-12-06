@@ -40,6 +40,8 @@ declare module '@deepseek-ai/dsh-client-ui-conversation/client' {
   }
 }
 
+const turnOfCall = new Map<string, string>()
+
 interface TurnState {
   readonly turn: number
   readonly files: ReadonlyMap<string, TurnFile>
@@ -84,19 +86,33 @@ export const formatGateTurnDefinition: ConversationNodeDefinition<TurnState> = {
   kind: 'formatGate',
   match: (event) => {
     const record = asRecord(event)
-    if (record?.type === 'turn/start') {
-      const turn = asRecord(record.data)?.turn
-      return { id: String(turn), role: 'start' }
+    const type = record?.type
+    const data = asRecord(record?.data)
+    if (type === 'turn/start') return { id: String(data?.turn), role: 'start' }
+    if (type === 'tool/call') {
+      const callId = data?.callId
+      const turn = data?.turn
+      if (callId !== undefined && turn !== undefined) turnOfCall.set(String(callId), String(turn))
+      return null
     }
-    const files = filesOf(event)
-    if (files === undefined) return null
-    const turn = asRecord(record?.data)?.turn
-    return { id: String(turn), role: 'update' }
+    if (type === 'tool/result') {
+      const source = asRecord(asRecord(data?.message)?.source)
+      const callId = source?.callId
+      if (callId !== undefined && data?.turn !== undefined) turnOfCall.set(String(callId), String(data.turn))
+      if (filesOf(event) === undefined) return null
+      return data?.turn === undefined ? null : { id: String(data.turn), role: 'update' }
+    }
+    if (type === 'tool/ptc-dispatch') {
+      if (filesOf(event) === undefined) return null
+      const turn = turnOfCall.get(String(data?.rootCallId)) ?? turnOfCall.get(String(data?.parentCallId))
+      return turn === undefined ? null : { id: turn, role: 'update' }
+    }
+    return null
+  },  start: (_context, match) => {
+    const event = asRecord((match as { event?: unknown }).event)
+    const turn = Number(asRecord(event?.data)?.turn ?? 0)
+    return { turn: Number.isFinite(turn) ? turn : 0, files: new Map() }
   },
-  start: (_context, match) => ({
-    turn: Number(asRecord(asRecord(match)?.event)?.data ? asRecord(asRecord(asRecord(match)?.event)?.data)?.turn : 0) || 0,
-    files: new Map(),
-  }),
   update: (context, match) => {
     const files = filesOf(asRecord(match)?.event)
     if (files === undefined) return context.state
