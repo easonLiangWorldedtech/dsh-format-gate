@@ -8,7 +8,7 @@
 
 import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
+import { captureElement, findBrowser } from './live-capture.mjs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -73,16 +73,7 @@ try {
     return '.preview-' + theme + '{' + entries.join('') + '}'
   }
 
-  const BINARIES = [
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  ]
-  const binary = BINARIES.find((candidate) => existsSync(candidate))
+  const binary = findBrowser()
 
   const meta = buildCardMeta(report)
 
@@ -97,9 +88,8 @@ try {
     writeFileSync(page, html)
     if (binary !== undefined) {
       const png = join(outDir, 'card-' + theme + '.png')
-      const shot = spawnSync(binary, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', '--window-size=700,180', '--screenshot=' + png, pathToFileURL(page).href], { stdio: 'ignore' })
-      if (shot.status !== 0 || !existsSync(png)) throw new Error('browser capture failed for ' + theme)
-      console.log('e2e card (' + theme + '): ' + png)
+      const captured = await captureElement(pathToFileURL(page).href, { out: png, padding: 14, scale: 2 })
+      console.log('e2e card (' + theme + '): ' + captured.path + ' (' + captured.width + 'x' + captured.height + ' at 2x)')
     }
   }
   if (binary === undefined) console.log('e2e card: no browser found, rendered HTML only')
