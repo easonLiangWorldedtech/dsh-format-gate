@@ -153,7 +153,7 @@ try {
       'body{margin:0;background:#000}.preview-dark{box-sizing:border-box;padding:14px;background:var(--dsw-alias-bg-base,#161b22);color:var(--dsw-alias-label-primary,#fff)}' +
       '.chat{width:700px}</style></head><body><div class="preview-dark"><div class="chat">' + markup + '</div></div></body></html>')
     const wide = await captureElement(pathToFileURL(widePage).href, { out: join(outDir, 'summary-wide.png'), padding: 0, scale: 1, selector: '[data-format-gate-card="turn"]' })
-    if (Math.abs(wide.width - 640) > 1) throw new Error('wide summary width is ' + wide.width + ', expected 640')
+    if (Math.abs(wide.width - 700) > 1) throw new Error('wide summary width is ' + wide.width + ', expected 700')
     const narrowPage = join(outDir, 'summary-narrow.html')
     writeFileSync(narrowPage, '<!doctype html><html><head><meta charset="utf-8"><style>' + themeCss('dark') +
       'body{margin:0;background:#000}.preview-dark{box-sizing:border-box;padding:14px;background:var(--dsw-alias-bg-base,#161b22);color:var(--dsw-alias-label-primary,#fff)}' +

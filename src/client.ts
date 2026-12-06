@@ -337,7 +337,6 @@ export function FormatGateCard(props: {
         containerType: 'inline-size',
         display: 'grid',
         fontSize: 12,
-        maxWidth: 640,
         padding: '10px 14px',
         width: '100%',
       },

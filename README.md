@@ -12,13 +12,13 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
   <tr><th></th><th>Light</th><th>Dark</th></tr>
   <tr>
     <td>Runtime card</td>
-    <td><img src="docs/assets/preview-runtime-light-v3.png" width="360" alt="Runtime card, light theme"></td>
-    <td><img src="docs/assets/preview-runtime-dark-v3.png" width="360" alt="Runtime card, dark theme"></td>
+    <td><img src="docs/assets/preview-runtime-light-v4.png" width="360" alt="Runtime card, light theme"></td>
+    <td><img src="docs/assets/preview-runtime-dark-v4.png" width="360" alt="Runtime card, dark theme"></td>
   </tr>
   <tr>
     <td>Turn summary card</td>
-    <td><img src="docs/assets/preview-summary-light-v3.png" width="360" alt="Turn summary card, light theme"></td>
-    <td><img src="docs/assets/preview-summary-dark-v3.png" width="360" alt="Turn summary card, dark theme"></td>
+    <td><img src="docs/assets/preview-summary-light-v4.png" width="360" alt="Turn summary card, light theme"></td>
+    <td><img src="docs/assets/preview-summary-dark-v4.png" width="360" alt="Turn summary card, dark theme"></td>
   </tr>
 </table>
 

@@ -280,7 +280,6 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
         fontSize: 12,
         gap: 4,
         marginTop: 8,
-        maxWidth: 640,
         padding: '10px 14px',
         width: '100%',
       },
