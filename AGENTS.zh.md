@@ -46,7 +46,7 @@ npm run docs:check     # English/Chinese pairs must stay aligned
 5. **註冊即 effect。** slot、工具與 listener 貢獻須經 `ctx.effect` 或註冊回傳的 disposer，確保解除時一併清理。
 6. **Prettier 設定逐檔解析。** 格式化會讀取最近的 `.prettierrc`；不要把 repo 風格硬編碼進插件。
 7. **volatile 欄位即時生效。** `maxFileBytes`、`rules`、`formats`、`format`、`gate`、`scopes` 可即時編輯，無需重新掛載；`enabled` 與 `toolName` 屬掛載時欄位。
-8. **發佈流程。** 遞增 `version`、新增 `docs/releases/v<version>.md`、執行 `npm run build && npm test`、commit、push，最後 `gh release create v<version> --notes-file …`。
+8. **發佈流程。** 遞增 `version`、新增 `docs/releases/v<version>.md`（英文說明加 `## 中文` 段）、執行 `npm run build && npm test`、commit、push，最後 `gh release create v<version> --notes-file …`。
 
 ## 完成定義
 
