@@ -14,18 +14,18 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
   <tr><th></th><th>Light</th><th>Dark</th></tr>
   <tr>
     <td>Blocked: 1 error, 1 warning</td>
-    <td><img src="docs/assets/preview-runtime-blocked-light-v6.png" width="360" alt="Blocked: 1 error, 1 warning, light"></td>
-    <td><img src="docs/assets/preview-runtime-blocked-dark-v6.png" width="360" alt="Blocked: 1 error, 1 warning, dark"></td>
+    <td><img src="docs/assets/preview-runtime-blocked-light-v7.png" width="360" alt="Blocked: 1 error, 1 warning, light"></td>
+    <td><img src="docs/assets/preview-runtime-blocked-dark-v7.png" width="360" alt="Blocked: 1 error, 1 warning, dark"></td>
   </tr>
   <tr>
     <td>Warning only: 0 errors, 1 warning</td>
-    <td><img src="docs/assets/preview-runtime-warn-light-v6.png" width="360" alt="Warning only: 0 errors, 1 warning, light"></td>
-    <td><img src="docs/assets/preview-runtime-warn-dark-v6.png" width="360" alt="Warning only: 0 errors, 1 warning, dark"></td>
+    <td><img src="docs/assets/preview-runtime-warn-light-v7.png" width="360" alt="Warning only: 0 errors, 1 warning, light"></td>
+    <td><img src="docs/assets/preview-runtime-warn-dark-v7.png" width="360" alt="Warning only: 0 errors, 1 warning, dark"></td>
   </tr>
   <tr>
     <td>All clean</td>
-    <td><img src="docs/assets/preview-runtime-ok-light-v6.png" width="360" alt="All clean, light"></td>
-    <td><img src="docs/assets/preview-runtime-ok-dark-v6.png" width="360" alt="All clean, dark"></td>
+    <td><img src="docs/assets/preview-runtime-ok-light-v7.png" width="360" alt="All clean, light"></td>
+    <td><img src="docs/assets/preview-runtime-ok-dark-v7.png" width="360" alt="All clean, dark"></td>
   </tr>
 </table>
 
@@ -35,18 +35,18 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
   <tr><th></th><th>Light</th><th>Dark</th></tr>
   <tr>
     <td>Blocked: 1 error, 1 warning</td>
-    <td><img src="docs/assets/preview-summary-blocked-light-v6.png" width="360" alt="Blocked: 1 error, 1 warning, light"></td>
-    <td><img src="docs/assets/preview-summary-blocked-dark-v6.png" width="360" alt="Blocked: 1 error, 1 warning, dark"></td>
+    <td><img src="docs/assets/preview-summary-blocked-light-v7.png" width="360" alt="Blocked: 1 error, 1 warning, light"></td>
+    <td><img src="docs/assets/preview-summary-blocked-dark-v7.png" width="360" alt="Blocked: 1 error, 1 warning, dark"></td>
   </tr>
   <tr>
     <td>Warning only: 0 errors, 1 warning</td>
-    <td><img src="docs/assets/preview-summary-warn-light-v6.png" width="360" alt="Warning only: 0 errors, 1 warning, light"></td>
-    <td><img src="docs/assets/preview-summary-warn-dark-v6.png" width="360" alt="Warning only: 0 errors, 1 warning, dark"></td>
+    <td><img src="docs/assets/preview-summary-warn-light-v7.png" width="360" alt="Warning only: 0 errors, 1 warning, light"></td>
+    <td><img src="docs/assets/preview-summary-warn-dark-v7.png" width="360" alt="Warning only: 0 errors, 1 warning, dark"></td>
   </tr>
   <tr>
     <td>All clean</td>
-    <td><img src="docs/assets/preview-summary-ok-light-v6.png" width="360" alt="All clean, light"></td>
-    <td><img src="docs/assets/preview-summary-ok-dark-v6.png" width="360" alt="All clean, dark"></td>
+    <td><img src="docs/assets/preview-summary-ok-light-v7.png" width="360" alt="All clean, light"></td>
+    <td><img src="docs/assets/preview-summary-ok-dark-v7.png" width="360" alt="All clean, dark"></td>
   </tr>
 </table>
 

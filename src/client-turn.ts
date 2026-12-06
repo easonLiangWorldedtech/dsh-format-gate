@@ -243,7 +243,7 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
       : null
     if (file.findings.length === 0) {
       const spacer = createElement('span', { style: { flex: '0 0 auto', fontSize: 11, visibility: 'hidden' } }, '+')
-      return createElement('div', { key: file.path, style: { alignItems: 'baseline', display: 'flex', gap: 6, minWidth: 0 } }, spacer, label, statusChip, formatChip, counts, openButton)
+      return createElement('div', { key: file.path, style: { alignItems: 'center', display: 'flex', gap: 6, minWidth: 0 } }, spacer, label, statusChip, formatChip, counts, openButton)
     }
     const caret = createElement(
       'span',
@@ -258,7 +258,7 @@ export function FormatGateTurnSummary(props: TurnTailOwnerProps & { t?: Translat
     return createElement(
       'details',
       { key: file.path, 'data-format-gate-row': 'expandable', style: { display: 'grid', gap: 2, minWidth: 0 } },
-      createElement('summary', { style: { alignItems: 'baseline', cursor: 'pointer', display: 'flex', gap: 6, listStyle: 'none', minWidth: 0, overflow: 'hidden' }, title: summaryText }, caret, label, statusChip, formatChip, counts, openButton),
+      createElement('summary', { style: { alignItems: 'center', cursor: 'pointer', display: 'flex', gap: 6, listStyle: 'none', minWidth: 0, overflow: 'hidden' }, title: summaryText }, caret, label, statusChip, formatChip, counts, openButton),
       ...file.findings.flatMap((finding, index) => [
         ...codeWindowRows(file.excerpt, finding.line, finding.severity, 'line-' + String(index)),
         findingRow(finding.rule, finding.line, finding.severity, finding.message ?? '', t, 'f-' + String(index)),
