@@ -177,13 +177,13 @@ function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string, targ
  */
 export function renderPreview(): Record<string, string> {
   return {
-    'preview-runtime-light': cardPage('light', tEn, 'tool'),
-    'preview-runtime-dark': cardPage('dark', tEn, 'tool'),
-    'preview-runtime-light.zh': cardPage('light', tZh, 'tool'),
-    'preview-runtime-dark.zh': cardPage('dark', tZh, 'tool'),
-    'preview-summary-light': cardPage('light', tEn, 'turn'),
-    'preview-summary-dark': cardPage('dark', tEn, 'turn'),
-    'preview-summary-light.zh': cardPage('light', tZh, 'turn'),
-    'preview-summary-dark.zh': cardPage('dark', tZh, 'turn'),
+    'preview-runtime-light-v2': cardPage('light', tEn, 'tool'),
+    'preview-runtime-dark-v2': cardPage('dark', tEn, 'tool'),
+    'preview-runtime-light-v2.zh': cardPage('light', tZh, 'tool'),
+    'preview-runtime-dark-v2.zh': cardPage('dark', tZh, 'tool'),
+    'preview-summary-light-v2': cardPage('light', tEn, 'turn'),
+    'preview-summary-dark-v2': cardPage('dark', tEn, 'turn'),
+    'preview-summary-light-v2.zh': cardPage('light', tZh, 'turn'),
+    'preview-summary-dark-v2.zh': cardPage('dark', tZh, 'turn'),
   }
 }
