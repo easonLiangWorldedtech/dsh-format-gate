@@ -8,9 +8,9 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 
 ## Screenshots
 
-![The format_gate tool card in the light theme](docs/assets/preview-card-light.png)
+![The format_gate tool card in the light theme](docs/assets/preview-card-light-2x.png)
 
-![The format_gate tool card in the dark theme](docs/assets/preview-card-dark.png)
+![The format_gate tool card in the dark theme](docs/assets/preview-card-dark-2x.png)
 
 ## What it gives you
 

@@ -137,9 +137,9 @@ function cardPage(theme: 'dark' | 'light', translate: (key: Key) => string): str
  */
 export function renderPreview(): Record<string, string> {
   return {
-    'preview-card-light': cardPage('light', tEn),
-    'preview-card-dark': cardPage('dark', tEn),
-    'preview-card-light.zh': cardPage('light', tZh),
-    'preview-card-dark.zh': cardPage('dark', tZh),
+    'preview-card-light-2x': cardPage('light', tEn),
+    'preview-card-dark-2x': cardPage('dark', tEn),
+    'preview-card-light-2x.zh': cardPage('light', tZh),
+    'preview-card-dark-2x.zh': cardPage('dark', tZh),
   }
 }
