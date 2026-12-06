@@ -127,7 +127,7 @@ async function simulatedSource(payload: Payload, resolved: string): Promise<stri
 function describeFindings(target: string, findings: readonly Finding[]): string {
   const lines = findings
     .slice(0, 10)
-    .map((finding) => `- ${finding.rule}${finding.line === undefined ? '' : ':' + finding.line}: ${finding.message}`)
+    .map((finding) => `- ${finding.rule}${finding.line === undefined ? '' : ':' + finding.line}: ${cleanMessage(finding.message)}`)
   return `format-gate rejected ${target}:\n${lines.join('\n')}`
 }
 

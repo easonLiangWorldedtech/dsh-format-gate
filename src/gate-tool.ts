@@ -299,7 +299,10 @@ export function buildGateTool(runtime: Runtime) {
         )
         if (visible.length >= maxFindings) truncated = true
         const reported = visible.slice(0, maxFindings)
-        files.push({ path, language, status, findings: reported, formatted, changed, excerpt: excerptOf(source, reported) })
+        const file: FileReport = { path, language, status, findings: reported, formatted, changed }
+        // Card-only data: non-enumerable so the model-facing output schema stays unchanged.
+        Object.defineProperty(file, 'excerpt', { value: excerptOf(source, reported), enumerable: false })
+        files.push(file)
       }
       const errors = files.reduce(
         (total, file) => total + file.findings.filter((finding) => finding.severity === 'error').length,
