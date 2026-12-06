@@ -2,6 +2,8 @@
 
 [English](README.md) | 中文
 
+[![CI](https://github.com/easonLiangWorldedtech/dsh-format-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/easonLiangWorldedtech/dsh-format-gate/actions/workflows/ci.yml)
+
 一個 DSH bundle 插件，為 Markdown、YAML 及任何已設定的格式提供閘門檢查與自動格式化，並包含隱藏字元偵測。模型透過 `format_gate` 工具執行閘門與格式化，不需要執行 shell 命令。
 
 ## 截圖
@@ -124,6 +126,10 @@ npm run style:check  # reject colours and fonts outside the DSH design tokens
 npm run tokens:sync  # refresh scripts/dsh-tokens.json from a DSH checkout
 npm run docs:check   # 驗證中英文件對是否保持一致
 ```
+
+## CI
+
+GitHub Actions 每次推送 `main` 或提交 pull request，都會在 Ubuntu 與 Windows 執行 `npm ci`、`npm run build`、`npm test`（四個閘門加測試）及 `npm run typecheck`。發佈 release 時，`Publish` 工作流程會執行 `npm publish --provenance`，並讀取 `NPM_TOKEN`。
 
 ## 授權
 

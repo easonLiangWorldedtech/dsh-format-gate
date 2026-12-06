@@ -2,6 +2,8 @@
 
 English | [中文](README.zh.md)
 
+[![CI](https://github.com/easonLiangWorldedtech/dsh-format-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/easonLiangWorldedtech/dsh-format-gate/actions/workflows/ci.yml)
+
 A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configured format, including hidden-character checks. The model runs gate and format through the `format_gate` tool; no shell command is needed.
 
 ## Screenshots
@@ -124,6 +126,10 @@ npm run style:check  # reject colours and fonts outside the DSH design tokens
 npm run tokens:sync  # refresh scripts/dsh-tokens.json from a DSH checkout
 npm run docs:check   # verify the English/Chinese doc pairs stay aligned
 ```
+
+## CI
+
+GitHub Actions runs `npm ci`, `npm run build`, `npm test` (the four gates plus the suite), and `npm run typecheck` on Ubuntu and Windows for every push to `main` and every pull request. `Publish` runs `npm publish --provenance` when a release is published, reading `NPM_TOKEN`.
 
 ## License
 
