@@ -45,6 +45,12 @@ for (const stem of PAIRS) {
     ['code fence', /^```/gm],
     ['table separator', /^\| ---/gm],
   ]
+  if (stem === 'README') {
+    const images = [...chinese.matchAll(/\]\(([^)]*\.png)\)/g)].map((match) => match[1])
+    for (const image of images) {
+      if (!image.includes('.zh.png')) problems.push('README.zh.md: screenshot is not the Chinese build: ' + image)
+    }
+  }
   for (const [label, pattern] of pairs) {
     const left = count(english, pattern)
     const right = count(chinese, pattern)
