@@ -205,7 +205,12 @@ async function gateCall(
 ): Promise<PreToolDecision> {
   const base = runtime.configFor({ agent: exec.agent })
   const baseMapping = mappingFor(base.gate.tools, exec.name)
-  if (baseMapping?.kind === 'virtual') return gateVirtual(runtime, exec, base, baseMapping, next)
+  if (baseMapping?.kind === 'virtual') {
+    const rootConfig = runtime.configFor({ agent: exec.agent, path: runtime.root(exec.agent) })
+    const rootMapping = mappingFor(rootConfig.gate.tools, exec.name)
+    const mapping = rootMapping?.kind === 'virtual' ? rootMapping : baseMapping
+    return rootConfig.gate.onToolCalls ? gateVirtual(runtime, exec, rootConfig, mapping, next) : next()
+  }
   // A workspace may add a virtual tool that the root configuration does not list.
   if (baseMapping === undefined) {
     const rootConfig = runtime.configFor({ agent: exec.agent, path: runtime.root(exec.agent) })
@@ -217,7 +222,8 @@ async function gateCall(
     name: exec.name,
     kind: exec.name === 'edit' ? 'edit' : 'write',
   }
-  let payload = extractPayload(exec, candidate)
+  // A custom tool may carry edit arguments without being named `edit`.
+  let payload = extractPayload(exec, candidate) ?? extractPayload(exec, { ...candidate, kind: 'edit' })
   if (payload === undefined) return next()
   const config = runtime.configFor({ agent: exec.agent, path: payload.path })
   if (!config.gate.onToolCalls) return next()
