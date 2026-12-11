@@ -38,17 +38,27 @@ function extensionOf(target: string): string {
  * Create the adapter registry.
  * @returns the registry handle.
  */
+/**
+ * Normalize one configured extension.
+ * @param extension - extension with or without a dot, any case.
+ * @returns the lowercase extension without a dot.
+ */
+function normalizeExtension(extension: string): string {
+  return extension.replace(/^\./, '').toLowerCase()
+}
+
 export function createRegistry(): FormatGateRegistry {
   const adapters: FormatAdapter[] = []
   const claimed = new Map<string, string>()
   return {
     registerAdapter(adapter) {
-      for (const extension of adapter.match.extensions) {
+      const extensions = adapter.match.extensions.map(normalizeExtension)
+      for (const extension of extensions) {
         const owner = claimed.get(extension)
         if (owner !== undefined)
           throw new Error(`format-gate: extension ".${extension}" is claimed by both "${owner}" and "${adapter.id}"`)
       }
-      for (const extension of adapter.match.extensions) claimed.set(extension, adapter.id)
+      for (const extension of extensions) claimed.set(extension, adapter.id)
       adapters.push(adapter)
       let disposed = false
       return () => {
@@ -56,12 +66,12 @@ export function createRegistry(): FormatGateRegistry {
         disposed = true
         const index = adapters.indexOf(adapter)
         if (index !== -1) adapters.splice(index, 1)
-        for (const extension of adapter.match.extensions)
+        for (const extension of extensions)
           if (claimed.get(extension) === adapter.id) claimed.delete(extension)
       }
     },
     resolve(target) {
-      const extension = extensionOf(target)
+      const extension = normalizeExtension(extensionOf(target))
       if (extension === '') return undefined
       let best: FormatAdapter | undefined
       let bestLength = -1

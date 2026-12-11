@@ -98,6 +98,50 @@ describe('pre-execute gate', () => {
   })
 })
 
+describe('post-execute formatting', () => {
+  const other = { content: [{ type: 'text', text: 'other plugin' }], source: { kind: 'notice' } }
+
+  it('delegates to the next listener and appends its own notice', async () => {
+    const directory = workspace()
+    const file = join(directory, 'a.md')
+    writeFileSync(file, '# Title\n\nline with trailing   \n')
+    const { listeners } = harness({ gate: { formatOnWrite: true } })
+    const listener = listeners.get('tools/post-execute')!
+    const delegated: PostToolDecision = { kind: 'accept', additionalContexts: [other as never] }
+    const decision = (await listener(call('write', file, { content: 'x' }), result(), () => Promise.resolve(delegated))) as PostToolDecision
+    expect(decision.kind).toBe('accept')
+    expect(decision.additionalContexts?.length).toBe(2)
+    expect(readFileSync(file, 'utf8')).not.toContain('trailing   ')
+  })
+
+  it('skips a read-only str_replace_editor call', async () => {
+    const directory = workspace()
+    const file = join(directory, 'b.md')
+    const original = '# Title\n\nline with trailing   \n'
+    writeFileSync(file, original)
+    const { listeners } = harness({ gate: { formatOnWrite: true, tools: ['write', 'edit', 'str_replace_editor'] } })
+    const listener = listeners.get('tools/post-execute')!
+    const delegated: PostToolDecision = { kind: 'accept' }
+    const execution = call('str_replace_editor', file, { command: 'view' })
+    const decision = (await listener(execution, result(), () => Promise.resolve(delegated))) as PostToolDecision
+    expect(decision).toBe(delegated)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+  })
+})
+describe('workspace scopes', () => {
+  it('lets a workspace enable the tool-call gate', async () => {
+    const directory = workspace()
+    const file = join(directory, 'bad.md')
+    const { listeners } = harness({
+      gate: { onToolCalls: false },
+      scopes: { workspaces: [{ root: directory, config: { gate: { onToolCalls: true } } }] },
+    })
+    const listener = listeners.get('tools/pre-execute')!
+    const decision = (await listener(call('write', file, { content: '```ts\n' }))) as PreToolDecision
+    expect(decision.kind).toBe('deny')
+  })
+})
+
 describe('gated tool mappings', () => {
   it('gates an MCP-style write_file call', async () => {
     const { listeners } = harness({

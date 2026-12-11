@@ -36,6 +36,16 @@ export function effectiveConfig(base: RootConfig, inputs: ScopeInputs): RootConf
 }
 
 /**
+ * Drop trailing separators, keeping a bare drive root such as `C:` intact.
+ * @param value - normalized absolute path.
+ * @returns the path without a trailing separator.
+ */
+function stripTrailingSeparator(value: string): string {
+  if (value.length <= 1) return value
+  return value.replace(/[\\/]+$/, '') || '/'
+}
+
+/**
  * Find the longest configured workspace root containing the target.
  * @param entries - configured workspace entries.
  * @param target - normalized absolute path.
@@ -47,9 +57,11 @@ function longestPrefix(
 ): { root: string; config?: PartialConfig } | undefined {
   let best: { root: string; config?: PartialConfig } | undefined
   let bestLength = -1
+  const folded = process.platform === 'win32' ? target.toLowerCase() : target
   for (const entry of entries) {
-    const root = normalize(resolve(entry.root))
-    const contains = target === root || target.startsWith(root + '\\') || target.startsWith(root + '/')
+    const root = stripTrailingSeparator(normalize(resolve(entry.root)))
+    const compared = process.platform === 'win32' ? root.toLowerCase() : root
+    const contains = folded === compared || folded.startsWith(compared + '/') || folded.startsWith(compared + '\\')
     if (!contains || root.length <= bestLength) continue
     best = { root: entry.root, config: entry.config }
     bestLength = root.length

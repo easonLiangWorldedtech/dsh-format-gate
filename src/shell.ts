@@ -45,6 +45,15 @@ export function checkShell(source: string): ShellIssue[] {
         cursor += 1
         continue
       }
+      if (quote === 'double') {
+        if (char === '\\') {
+          cursor += 2
+          continue
+        }
+        if (char === '"') quote = null
+        cursor += 1
+        continue
+      }
       if (char === '\\') {
         cursor += 2
         continue
@@ -99,6 +108,8 @@ export function checkPowerShell(source: string): ShellIssue[] {
   const lines = source.split('\n')
   let hereString: { term: string; line: number } | null = null
   let blockComment = false
+  let quote: string | null = null
+  let quoteLine = 0
   const stack: { char: string; line: number }[] = []
   const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
   for (let index = 0; index < lines.length; index += 1) {
@@ -112,18 +123,23 @@ export function checkPowerShell(source: string): ShellIssue[] {
       if (line.includes('#>')) blockComment = false
       continue
     }
-    const here = /^\s*@(["'])\s*$/.exec(line)
-    if (here !== null) {
-      hereString = { term: here[1] + '@', line: lineNumber }
-      continue
+    // A here-string opens with @" or @' at the end of a line, including after an assignment.
+    if (quote === null) {
+      const here = /(?:^|\s)@(["'])\s*$/.exec(line)
+      if (here !== null) {
+        hereString = { term: here[1] + '@', line: lineNumber }
+        continue
+      }
     }
-    let quote: string | null = null
     let cursor = 0
     while (cursor < line.length) {
       const char = line[cursor]
       if (quote !== null) {
+        if (char === '`' && quote === '"') {
+          cursor += 2
+          continue
+        }
         if (char === quote) quote = null
-        else if (char === '`' && quote === '"') cursor += 1
         cursor += 1
         continue
       }
@@ -133,12 +149,18 @@ export function checkPowerShell(source: string): ShellIssue[] {
       }
       if (char === '#' && (cursor === 0 || /\s/.test(line[cursor - 1]))) break
       if (char === '<' && line[cursor + 1] === '#') {
+        const close = line.indexOf('#>', cursor + 2)
+        if (close >= 0) {
+          cursor = close + 2
+          continue
+        }
         blockComment = true
         cursor += 2
         continue
       }
       if (char === '"' || char === "'") {
         quote = char
+        quoteLine = lineNumber
         cursor += 1
         continue
       }
@@ -151,21 +173,13 @@ export function checkPowerShell(source: string): ShellIssue[] {
       }
       cursor += 1
     }
-    if (quote !== null) {
-      issues.push({
-        line: lineNumber,
-        message:
-          'unterminated ' +
-          (quote === '"' ? 'double' : 'single') +
-          ' quote (strings do not span lines; use a here-string)',
-      })
-    }
   }
+  // PowerShell strings may span lines, so an unterminated quote is reported once, at EOF.
+  if (quote !== null) issues.push({ line: quoteLine, message: 'unterminated string literal' })
   if (hereString !== null) issues.push({ line: hereString.line, message: 'unterminated here-string' })
   for (const open of stack.slice(0, 3)) issues.push({ line: open.line, message: "unclosed '" + open.char + "'" })
   return issues
 }
-
 /**
  * Scan batch source for unbalanced parenthesised blocks.
  * @param source - batch source.

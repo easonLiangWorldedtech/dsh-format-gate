@@ -41,3 +41,25 @@ describe('shell scanners', () => {
     expect(findings.map((finding) => finding.rule)).toContain('sh-trailing-newline')
   })
 })
+describe('scanner false positives', () => {
+  it('accepts a single quote inside a double-quoted shell string', () => {
+    expect(checkShell('echo "don\'t"\n')).toEqual([])
+  })
+
+  it('accepts a heredoc marker inside shell quotes', () => {
+    expect(checkShell('echo "a <<EOF"\n')).toEqual([])
+    expect(checkShell("echo 'a <<EOF'\n")).toEqual([])
+  })
+
+  it('accepts a PowerShell here-string after an assignment', () => {
+    expect(checkPowerShell('$s = @"\nline\n"@\n')).toEqual([])
+  })
+
+  it('accepts a PowerShell string that spans lines', () => {
+    expect(checkPowerShell("$s = 'line1\nline2'\n")).toEqual([])
+  })
+
+  it('closes a one-line PowerShell block comment', () => {
+    expect(checkPowerShell('<# one line #>\n)')).toHaveLength(1)
+  })
+})

@@ -1,6 +1,7 @@
 /** Tool-call listeners: the pre-execute gate and the post-write formatter. @module dsh-format-gate/tool-gate */
 
-import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
@@ -20,7 +21,8 @@ declare module '@deepseek-ai/dsh-llm' {
 }
 
 type Payload =
-  { kind: 'write'; path: string; source: string } | { kind: 'edit'; path: string; oldString: string; newString: string }
+  | { kind: 'write'; path: string; source: string }
+  | { kind: 'edit'; path: string; oldString: string; newString: string; replaceAll: boolean }
 
 const PARSER_PREFIX: Record<string, string> = {
   typescript: 'js',
@@ -89,11 +91,12 @@ function extractPayload(exec: ToolExecution, mapping: GateToolMapping): Payload 
   const record = args as Record<string, unknown>
   const filePath = targetPathOf(record, mapping)
   if (filePath === undefined) return undefined
+  if (exec.name === 'str_replace_editor' && (record.command === 'view' || record.command === 'insert')) return undefined
   if (mapping.kind === 'edit' || (exec.name === 'str_replace_editor' && record.command === 'str_replace')) {
     const oldString = mapping.old === undefined ? firstString(record, ['old_string', 'old_str']) : record[mapping.old]
     const newString = mapping.new === undefined ? firstString(record, ['new_string', 'new_str']) : record[mapping.new]
     if (typeof oldString !== 'string' || typeof newString !== 'string') return undefined
-    return { kind: 'edit', path: filePath, oldString, newString }
+    return { kind: 'edit', path: filePath, oldString, newString, replaceAll: record.replace_all === true }
   }
   const content =
     mapping.content === undefined ? firstString(record, ['content', 'file_text', 'text']) : record[mapping.content]
@@ -111,7 +114,9 @@ async function simulatedSource(payload: Payload, resolved: string): Promise<stri
   try {
     const current = await readFile(resolved, 'utf8')
     if (!current.includes(payload.oldString)) return undefined
-    return current.replace(payload.oldString, payload.newString)
+    return payload.replaceAll
+      ? current.split(payload.oldString).join(payload.newString)
+      : current.replace(payload.oldString, () => payload.newString)
   } catch {
     // A missing target skips the simulated edit; the tool call itself reports the failure.
     return undefined
@@ -143,20 +148,25 @@ async function gateCall(
   exec: ToolExecution,
   next: () => Promise<PreToolDecision>,
 ): Promise<PreToolDecision> {
-  const baseConfig = runtime.configFor({ agent: exec.agent })
-  if (!baseConfig.gate.onToolCalls) return next()
-  const mapping = mappingFor(baseConfig.gate.tools, exec.name)
-  if (mapping === undefined) return next()
-  if (mapping.kind === 'virtual') {
+  const base = runtime.configFor({ agent: exec.agent })
+  const baseMapping = mappingFor(base.gate.tools, exec.name)
+  if (baseMapping === undefined) return next()
+  if (baseMapping.kind === 'virtual') {
+    // A virtual tool has no file path, so the workspace scope is resolved from the agent root.
+    const config = runtime.configFor({ agent: exec.agent, path: runtime.root(exec.agent) })
+    if (!config.gate.onToolCalls) return next()
+    const mapping = mappingFor(config.gate.tools, exec.name)
+    if (mapping === undefined || mapping.kind !== 'virtual') return next()
     const args = exec.arguments
     if (typeof args !== 'object' || args === null || Array.isArray(args)) return next()
     const source = (args as Record<string, unknown>)[mapping.arg ?? 'code']
     if (typeof source !== 'string') return next()
     const parser = mapping.parser ?? 'typescript'
-    const options: GateOptions = { severities: baseConfig.rules, maxFindings: 20, signal: exec.signal }
+    const options: GateOptions = { severities: config.rules, maxFindings: 20, signal: exec.signal }
     const shell = SHELL_SPECS[parser]
-    const parsed =
-      shell === undefined
+    let parsed: Finding[]
+    try {
+      parsed = shell === undefined
         ? await genericGate(source, options, parser, ['parse'], [], {
             parse: (PARSER_PREFIX[parser] ?? 'js') + '-parse',
             newline: (PARSER_PREFIX[parser] ?? 'js') + '-trailing-newline',
@@ -167,28 +177,40 @@ async function gateCall(
             ...(issue.line === undefined ? {} : { line: issue.line }),
             message: issue.message,
           }))
-    const visible = applySeverities([...parsed, ...hiddenCharFindings(source, options)], baseConfig.rules)
+    } catch {
+      // A parser failure must not take the tool pipeline down; let the call proceed.
+      return next()
+    }
+    const visible = applySeverities([...parsed, ...hiddenCharFindings(source, options)], config.rules)
     const errors = visible.filter((finding) => finding.severity === 'error')
     const warnings = visible.filter((finding) => finding.severity === 'warn')
     const target = 'inline ' + parser + ' source'
     if (errors.length > 0) {
       const reason = describeFindings(target, errors)
-      return baseConfig.gate.on.error === 'ask' ? { kind: 'ask', reason } : { kind: 'deny', reason }
+      return config.gate.on.error === 'ask' ? { kind: 'ask', reason } : { kind: 'deny', reason }
     }
-    if (warnings.length > 0 && baseConfig.gate.on.warn === 'ask')
+    if (warnings.length > 0 && config.gate.on.warn === 'ask')
       return { kind: 'ask', reason: describeFindings(target, warnings) }
     return next()
   }
-  const payload = extractPayload(exec, mapping)
+  const payload = extractPayload(exec, baseMapping)
   if (payload === undefined) return next()
   const filePath = payload.path
   const config = runtime.configFor({ agent: exec.agent, path: filePath })
+  if (!config.gate.onToolCalls) return next()
+  const mapping = mappingFor(config.gate.tools, exec.name)
+  if (mapping === undefined) return next()
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined) return next()
   const source = await simulatedSource(payload, runtime.resolvePath(filePath, exec.agent))
   if (source === undefined) return next()
   const options: GateOptions = { severities: config.rules, maxFindings: 20, signal: exec.signal }
-  const adapterFindings = await adapter.gate(source, options)
+  let adapterFindings: Finding[]
+  try {
+    adapterFindings = await adapter.gate(source, options)
+  } catch {
+    return next()
+  }
   const visible = applySeverities([...adapterFindings, ...hiddenCharFindings(source, options)], config.rules)
   const errors = visible.filter((finding) => finding.severity === 'error')
   const warnings = visible.filter((finding) => finding.severity === 'warn')
@@ -207,7 +229,7 @@ async function gateCall(
  * @param exec - the completed call.
  * @param result - the dispatch outcome.
  * @param next - delegation for the unchanged outcome.
- * @returns the decision.
+ * @returns the decision, carrying our notice alongside any delegated context.
  */
 async function formatCommitted(
   runtime: Runtime,
@@ -215,23 +237,37 @@ async function formatCommitted(
   result: Readonly<ToolExecutionResult>,
   next: () => Promise<PostToolDecision>,
 ): Promise<PostToolDecision> {
-  const baseConfig = runtime.configFor({ agent: exec.agent })
-  if (!baseConfig.gate.formatOnWrite || !baseConfig.format.enabled) return next()
-  const mapping = mappingFor(baseConfig.gate.tools, exec.name)
-  if (mapping === undefined || result.isError) return next()
+  // Delegate first: other plugins may block this result, and the waterfall must not be cut.
+  const delegated = await next()
+  if (delegated.kind !== 'accept' || result.isError) return delegated
+  const base = runtime.configFor({ agent: exec.agent })
+  const baseMapping = mappingFor(base.gate.tools, exec.name)
+  if (baseMapping === undefined || baseMapping.kind === 'virtual') return delegated
   const args = exec.arguments
-  if (typeof args !== 'object' || args === null || Array.isArray(args)) return next()
-  const filePath = targetPathOf(args as Record<string, unknown>, mapping)
-  if (filePath === undefined) return next()
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) return delegated
+  const record = args as Record<string, unknown>
+  // Read-only and insert commands do not leave a rewritten file to format.
+  if (exec.name === 'str_replace_editor' && (record.command === 'view' || record.command === 'insert')) return delegated
+  const filePath = targetPathOf(record, baseMapping)
+  if (filePath === undefined) return delegated
   const config = runtime.configFor({ agent: exec.agent, path: filePath })
+  if (!config.gate.formatOnWrite || !config.format.enabled) return delegated
+  if (mappingFor(config.gate.tools, exec.name) === undefined) return delegated
   const adapter = runtime.registry.resolve(filePath)
-  if (adapter === undefined || adapter.format === undefined) return next()
+  if (adapter === undefined || adapter.format === undefined) return delegated
   const resolved = runtime.resolvePath(filePath, exec.agent)
+  let info: Awaited<ReturnType<typeof stat>>
+  try {
+    info = await stat(resolved)
+  } catch {
+    return delegated
+  }
+  if (!info.isFile() || info.size > config.maxFileBytes) return delegated
   let source: string
   try {
     source = await readFile(resolved, 'utf8')
   } catch {
-    return next()
+    return delegated
   }
   let formatted: string
   try {
@@ -242,18 +278,21 @@ async function formatCommitted(
       ...(overrides === undefined ? {} : { overrides }),
     })
   } catch {
-    return next()
+    return delegated
   }
-  if (formatted === source) return next()
-  const notice = (text: string) => ({
-    kind: 'accept' as const,
+  if (formatted === source) return delegated
+  const notice = (text: string): PostToolDecision => ({
+    ...delegated,
     additionalContexts: [
+      ...(delegated.additionalContexts ?? []),
       createUserMessage({ content: [{ type: 'text' as const, text }], source: { kind: 'format-gate' as const } }),
     ],
   })
-  const temporary = `${resolved}.format-gate.tmp`
+  // A per-call temporary name keeps concurrent format runs from overwriting each other.
+  const temporary = resolved + '.' + randomUUID() + '.format-gate.tmp'
   try {
     await writeFile(temporary, formatted, 'utf8')
+    await chmod(temporary, info.mode)
     await rename(temporary, resolved)
   } catch {
     await rm(temporary, { force: true })
@@ -261,7 +300,6 @@ async function formatCommitted(
   }
   return notice(`format-gate normalised ${filePath} with the ${adapter.id} formatter.`)
 }
-
 /**
  * Mount the pre-execute gate and the post-write formatter when configured.
  * @param ctx - plugin context.

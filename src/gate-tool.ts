@@ -236,13 +236,14 @@ export function buildGateTool(runtime: Runtime) {
     },
     presentCall: (args) => ({ card: 'generic', title: 'format gate', locations: args.paths.map((path) => ({ path })) }),
     async execute(args, exec) {
-      const config = runtime.configFor({ agent: exec.agent, path: args.paths[0] })
-      const maxFindings = Math.max(1, args.maxFindingsPerFile ?? 20)
       const wanted = args.rules !== undefined && args.rules.length > 0 ? new Set(args.rules) : undefined
       const files: FileReport[] = []
       let truncated = false
       for (const raw of args.paths) {
         const path = runtime.resolvePath(raw, exec.agent)
+        // Each path resolves its own workspace scope instead of inheriting the first path's config.
+        const config = runtime.configFor({ agent: exec.agent, path })
+        const maxFindings = Math.max(1, args.maxFindingsPerFile ?? 20)
         const options: GateOptions = { severities: config.rules, maxFindings, signal: exec.signal }
         const findings: Finding[] = []
         let status: FileReport['status'] = 'ok'
