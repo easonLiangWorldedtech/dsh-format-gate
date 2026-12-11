@@ -120,7 +120,13 @@ Two independent paths:
 1. **Agent-invoked:** `format_gate` with `format: true` rewrites every file whose adapter has a formatter. A gate-only adapter reports `formatter-unsupported`; `format.enabled: false` reports `formatting-disabled`. Both are warnings and leave the file untouched.
 2. **Post-write (no agent action):** with `gate.formatOnWrite: true`, after a successful `write`/`edit` call in `gate.tools`, the plugin formats the committed file on disk and attaches a short `additionalContexts` note to the next request when the content changed. A failed write-back reports through `format-write-failed` in that note and keeps the original tool result.
 
-Formatting resolves the nearest prettier config (`.prettierrc`) for the file and applies it over the configured width settings, so a repository keeps its own style; `endOfLine: 'lf'` is still forced, so formatted files normalize to LF regardless of input line endings. Rewrites are tmp-file plus rename in the same directory; a rename failure is reported, never silently ignored.
+The formatter delegates to the rest of the `tools/post-execute` waterfall before formatting, keeps a delegated `block` decision unchanged, merges its own notice with delegated additional contexts, skips virtual mappings and `str_replace_editor` view calls, and refuses targets above `maxFileBytes`. Write-back uses a per-call temporary name and preserves the file mode.
+
+Both the pre-execute gate and the post-write formatter resolve the configuration from the call's own path, so a workspace entry can enable, disable, or extend `gate.tools` for that file. A workspace may add a plain tool name or a virtual tool; tools that carry `old_string` and `new_string` are recognised even when the tool is not named `edit`.
+
+Inline gates and the shell scanners are best-effort static checks: a scanner failure allows the call instead of failing the pipeline, and quoted shell text is not treated as syntax.
+
+Formatting resolves the nearest prettier config (`.prettierrc`) for the file and applies it over the configured width settings, so a repository keeps its own style; `endOfLine` defaults to `lf` only when the repository config does not set it. Rewrites are tmp-file plus rename in the same directory; a rename failure is reported, never silently ignored.
 
 ## Tool-call gate
 

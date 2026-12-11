@@ -120,7 +120,13 @@ interface FormatAdapter {
 1. **Agent 觸發：** `format_gate` 帶 `format: true` 時，改寫每個具有格式化器的 adapter 對應檔案。只檢查的 adapter 會回報 `formatter-unsupported`；`format.enabled: false` 會回報 `formatting-disabled`。兩者皆為警告，檔案保持不變。
 2. **寫入後（無需 agent 操作）：** 當 `gate.formatOnWrite: true`，且 `gate.tools` 內的 `write`／`edit` 呼叫成功，插件會格式化磁碟上已寫入的檔案，內容有變動時在下一個請求附加簡短的 `additionalContexts` 提示。寫回失敗會以 `format-write-failed` 在提示中說明，並保留原本工具結果。
 
-格式化會解析檔案最近的 prettier 設定（`.prettierrc`），套用於已設定的寬度設定之上，讓每個 repo 保留自身風格；仍然強制 `endOfLine: 'lf'`，因此格式化後的檔案一律使用 LF。改寫以同目錄的暫存檔加 rename 完成；rename 失敗會回報，不會靜默忽略。
+格式化器會先讓 `tools/post-execute` waterfall 其餘插件處理，遇到已否決（`block`）的決定不會覆蓋；自己的提示會與其他插件附加的 context 合併。虛擬映射與 `str_replace_editor` 的 `view` 不會格式化，超過 `maxFileBytes` 的檔案亦會跳過。寫回使用每次呼叫獨立的暫存檔名，並保留原有檔案權限。
+
+閘門與寫入後格式化都會以呼叫自身的路徑解析設定，因此 workspace 條目可以為該檔案開啟、關閉或擴充 `gate.tools`；workspace 可加入普通工具名或虛擬工具，帶 `old_string`／`new_string` 的工具即使不叫 `edit` 亦會被識別。
+
+內嵌閘門與 shell 掃描器屬盡力而為的靜態檢查：掃描器出錯時會放行該次呼叫，不會令整條工具管線失敗；引號內的 shell 文字不會當作語法。
+
+格式化會解析檔案最近的 prettier 設定（`.prettierrc`），套用於已設定的寬度設定之上，讓每個 repo 保留自身風格；只有當 repo 設定沒有指定 `endOfLine` 時才預設為 `lf`。改寫以同目錄的暫存檔加 rename 完成；rename 失敗會回報，不會靜默忽略。
 
 ## 工具呼叫閘門
 
