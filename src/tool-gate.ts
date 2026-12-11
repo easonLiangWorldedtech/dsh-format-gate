@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import type { GateToolMapping, GateToolSpec } from './config.ts'
+import type { GateToolMapping, GateToolSpec, RootConfig } from './config.ts'
 import { resolveFormatOverrides } from './format.ts'
 import { cleanMessage } from './text.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
@@ -109,9 +109,12 @@ function extractPayload(exec: ToolExecution, mapping: GateToolMapping): Payload 
  * @param resolved - absolute target path.
  * @returns the simulated source, or undefined when no simulation is possible.
  */
-async function simulatedSource(payload: Payload, resolved: string): Promise<string | undefined> {
+async function simulatedSource(payload: Payload, resolved: string, maxBytes: number): Promise<string | undefined> {
   if (payload.kind === 'write') return payload.source
+  if (payload.oldString.length === 0) return undefined
   try {
+    const info = await stat(resolved)
+    if (!info.isFile() || info.size > maxBytes) return undefined
     const current = await readFile(resolved, 'utf8')
     if (!current.includes(payload.oldString)) return undefined
     return payload.replaceAll
@@ -137,6 +140,58 @@ function describeFindings(target: string, findings: readonly Finding[]): string 
 }
 
 /**
+ * Gate an inline source the mapping names.
+ * @param runtime - plugin runtime.
+ * @param exec - the pending call.
+ * @param config - the effective configuration.
+ * @param mapping - the virtual mapping that carries arg and parser.
+ * @param next - delegation for allow.
+ * @returns the decision.
+ */
+async function gateVirtual(
+  runtime: Runtime,
+  exec: ToolExecution,
+  config: RootConfig,
+  mapping: GateToolMapping,
+  next: () => Promise<PreToolDecision>,
+): Promise<PreToolDecision> {
+  void runtime
+  const args = exec.arguments
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) return next()
+  const source = (args as Record<string, unknown>)[mapping.arg ?? 'code']
+  if (typeof source !== 'string') return next()
+  const parser = mapping.parser ?? 'typescript'
+  const options: GateOptions = { severities: config.rules, maxFindings: 20, signal: exec.signal }
+  const shell = SHELL_SPECS[parser]
+  let parsed: Finding[]
+  try {
+    parsed = shell === undefined
+      ? await genericGate(source, options, parser, ['parse'], [], {
+          parse: (PARSER_PREFIX[parser] ?? 'js') + '-parse',
+          newline: (PARSER_PREFIX[parser] ?? 'js') + '-trailing-newline',
+        })
+      : shell.check(source).map((issue) => ({
+          rule: shell.prefix + '-parse',
+          severity: 'error' as const,
+          ...(issue.line === undefined ? {} : { line: issue.line }),
+          message: issue.message,
+        }))
+  } catch {
+    return next()
+  }
+  const visible = applySeverities([...parsed, ...hiddenCharFindings(source, options)], config.rules)
+  const errors = visible.filter((finding) => finding.severity === 'error')
+  const warnings = visible.filter((finding) => finding.severity === 'warn')
+  const target = 'inline ' + parser + ' source'
+  if (errors.length > 0) {
+    const reason = describeFindings(target, errors)
+    return config.gate.on.error === 'ask' ? { kind: 'ask', reason } : { kind: 'deny', reason }
+  }
+  if (warnings.length > 0 && config.gate.on.warn === 'ask')
+    return { kind: 'ask', reason: describeFindings(target, warnings) }
+  return next()
+}
+/**
  * Gate the source of a pending call and return the policy decision.
  * @param runtime - plugin runtime.
  * @param exec - the pending call.
@@ -150,59 +205,29 @@ async function gateCall(
 ): Promise<PreToolDecision> {
   const base = runtime.configFor({ agent: exec.agent })
   const baseMapping = mappingFor(base.gate.tools, exec.name)
-  if (baseMapping === undefined) return next()
-  if (baseMapping.kind === 'virtual') {
-    // A virtual tool has no file path, so the workspace scope is resolved from the agent root.
-    const config = runtime.configFor({ agent: exec.agent, path: runtime.root(exec.agent) })
-    if (!config.gate.onToolCalls) return next()
-    const mapping = mappingFor(config.gate.tools, exec.name)
-    if (mapping === undefined || mapping.kind !== 'virtual') return next()
-    const args = exec.arguments
-    if (typeof args !== 'object' || args === null || Array.isArray(args)) return next()
-    const source = (args as Record<string, unknown>)[mapping.arg ?? 'code']
-    if (typeof source !== 'string') return next()
-    const parser = mapping.parser ?? 'typescript'
-    const options: GateOptions = { severities: config.rules, maxFindings: 20, signal: exec.signal }
-    const shell = SHELL_SPECS[parser]
-    let parsed: Finding[]
-    try {
-      parsed = shell === undefined
-        ? await genericGate(source, options, parser, ['parse'], [], {
-            parse: (PARSER_PREFIX[parser] ?? 'js') + '-parse',
-            newline: (PARSER_PREFIX[parser] ?? 'js') + '-trailing-newline',
-          })
-        : shell.check(source).map((issue) => ({
-            rule: shell.prefix + '-parse',
-            severity: 'error' as const,
-            ...(issue.line === undefined ? {} : { line: issue.line }),
-            message: issue.message,
-          }))
-    } catch {
-      // A parser failure must not take the tool pipeline down; let the call proceed.
-      return next()
-    }
-    const visible = applySeverities([...parsed, ...hiddenCharFindings(source, options)], config.rules)
-    const errors = visible.filter((finding) => finding.severity === 'error')
-    const warnings = visible.filter((finding) => finding.severity === 'warn')
-    const target = 'inline ' + parser + ' source'
-    if (errors.length > 0) {
-      const reason = describeFindings(target, errors)
-      return config.gate.on.error === 'ask' ? { kind: 'ask', reason } : { kind: 'deny', reason }
-    }
-    if (warnings.length > 0 && config.gate.on.warn === 'ask')
-      return { kind: 'ask', reason: describeFindings(target, warnings) }
-    return next()
+  if (baseMapping?.kind === 'virtual') return gateVirtual(runtime, exec, base, baseMapping, next)
+  // A workspace may add a virtual tool that the root configuration does not list.
+  if (baseMapping === undefined) {
+    const rootConfig = runtime.configFor({ agent: exec.agent, path: runtime.root(exec.agent) })
+    const rootMapping = mappingFor(rootConfig.gate.tools, exec.name)
+    if (rootMapping?.kind === 'virtual')
+      return rootConfig.gate.onToolCalls ? gateVirtual(runtime, exec, rootConfig, rootMapping, next) : next()
   }
-  const payload = extractPayload(exec, baseMapping)
+  const candidate: GateToolMapping = baseMapping ?? {
+    name: exec.name,
+    kind: exec.name === 'edit' ? 'edit' : 'write',
+  }
+  let payload = extractPayload(exec, candidate)
   if (payload === undefined) return next()
-  const filePath = payload.path
-  const config = runtime.configFor({ agent: exec.agent, path: filePath })
+  const config = runtime.configFor({ agent: exec.agent, path: payload.path })
   if (!config.gate.onToolCalls) return next()
   const mapping = mappingFor(config.gate.tools, exec.name)
-  if (mapping === undefined) return next()
+  if (mapping === undefined || mapping.kind === 'virtual') return next()
+  if (mapping !== candidate) payload = extractPayload(exec, mapping) ?? payload
+  const filePath = payload.path
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined) return next()
-  const source = await simulatedSource(payload, runtime.resolvePath(filePath, exec.agent))
+  const source = await simulatedSource(payload, runtime.resolvePath(filePath, exec.agent), config.maxFileBytes)
   if (source === undefined) return next()
   const options: GateOptions = { severities: config.rules, maxFindings: 20, signal: exec.signal }
   let adapterFindings: Finding[]
@@ -222,7 +247,6 @@ async function gateCall(
     return { kind: 'ask', reason: describeFindings(filePath, warnings) }
   return next()
 }
-
 /**
  * Format the committed file after a successful mutation call.
  * @param runtime - plugin runtime.
@@ -242,17 +266,22 @@ async function formatCommitted(
   if (delegated.kind !== 'accept' || result.isError) return delegated
   const base = runtime.configFor({ agent: exec.agent })
   const baseMapping = mappingFor(base.gate.tools, exec.name)
-  if (baseMapping === undefined || baseMapping.kind === 'virtual') return delegated
+  if (baseMapping?.kind === 'virtual') return delegated
+  const candidate: GateToolMapping = baseMapping ?? {
+    name: exec.name,
+    kind: exec.name === 'edit' ? 'edit' : 'write',
+  }
   const args = exec.arguments
   if (typeof args !== 'object' || args === null || Array.isArray(args)) return delegated
   const record = args as Record<string, unknown>
-  // Read-only and insert commands do not leave a rewritten file to format.
-  if (exec.name === 'str_replace_editor' && (record.command === 'view' || record.command === 'insert')) return delegated
-  const filePath = targetPathOf(record, baseMapping)
+  // A view command never changes the file, so there is nothing to format.
+  if (exec.name === 'str_replace_editor' && record.command === 'view') return delegated
+  const filePath = targetPathOf(record, candidate)
   if (filePath === undefined) return delegated
   const config = runtime.configFor({ agent: exec.agent, path: filePath })
   if (!config.gate.formatOnWrite || !config.format.enabled) return delegated
-  if (mappingFor(config.gate.tools, exec.name) === undefined) return delegated
+  const mapping = mappingFor(config.gate.tools, exec.name)
+  if (mapping === undefined || mapping.kind === 'virtual') return delegated
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined || adapter.format === undefined) return delegated
   const resolved = runtime.resolvePath(filePath, exec.agent)

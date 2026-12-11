@@ -50,6 +50,7 @@ function normalizeExtension(extension: string): string {
 export function createRegistry(): FormatGateRegistry {
   const adapters: FormatAdapter[] = []
   const claimed = new Map<string, string>()
+  const normalizedAdapters = new Map<FormatAdapter, readonly string[]>()
   return {
     registerAdapter(adapter) {
       const extensions = adapter.match.extensions.map(normalizeExtension)
@@ -60,12 +61,14 @@ export function createRegistry(): FormatGateRegistry {
       }
       for (const extension of extensions) claimed.set(extension, adapter.id)
       adapters.push(adapter)
+      normalizedAdapters.set(adapter, extensions)
       let disposed = false
       return () => {
         if (disposed) return
         disposed = true
         const index = adapters.indexOf(adapter)
         if (index !== -1) adapters.splice(index, 1)
+        normalizedAdapters.delete(adapter)
         for (const extension of extensions)
           if (claimed.get(extension) === adapter.id) claimed.delete(extension)
       }
@@ -76,7 +79,7 @@ export function createRegistry(): FormatGateRegistry {
       let best: FormatAdapter | undefined
       let bestLength = -1
       for (const adapter of adapters) {
-        if (!adapter.match.extensions.includes(extension)) continue
+        if (!(normalizedAdapters.get(adapter) ?? []).includes(extension)) continue
         if (extension.length <= bestLength) continue
         best = adapter
         bestLength = extension.length

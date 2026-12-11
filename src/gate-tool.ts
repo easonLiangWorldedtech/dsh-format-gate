@@ -1,6 +1,7 @@
 /** The model-facing `format_gate` tool. @module dsh-format-gate/gate-tool */
 
-import { rename, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, rename, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { resolveFormatOverrides } from './format.ts'
@@ -250,8 +251,10 @@ export function buildGateTool(runtime: Runtime) {
         let formatted = false
         let changed = false
         let source: string | undefined
+        let fileMode: number | undefined
         try {
           const info = await stat(path)
+          fileMode = info.mode
           if (!info.isFile()) throw Object.assign(new Error('not a regular file'), { code: 'EISDIR' })
           if (info.size > config.maxFileBytes) {
             status = 'too-large'
@@ -311,9 +314,10 @@ export function buildGateTool(runtime: Runtime) {
                   // The formatter rejected the source; the finding above carries its reason.
                 } else if (formattedSource !== source) {
                   formatted = true
-                  const temporary = `${path}.format-gate.tmp`
+                  const temporary = `${path}.${randomUUID()}.format-gate.tmp`
                   try {
                     await writeFile(temporary, formattedSource, 'utf8')
+                    if (fileMode !== undefined) await chmod(temporary, fileMode)
                     await rename(temporary, path)
                     changed = true
                   } catch (error) {

@@ -61,7 +61,9 @@ function longestPrefix(
   for (const entry of entries) {
     const root = stripTrailingSeparator(normalize(resolve(entry.root)))
     const compared = process.platform === 'win32' ? root.toLowerCase() : root
-    const contains = folded === compared || folded.startsWith(compared + '/') || folded.startsWith(compared + '\\')
+    const base = compared.endsWith('/') ? compared.slice(0, -1) : compared
+    const contains =
+      folded === base || folded.startsWith(base + '/') || folded.startsWith(base + '\\') || (base === '' && folded.startsWith('/'))
     if (!contains || root.length <= bestLength) continue
     best = { root: entry.root, config: entry.config }
     bestLength = root.length

@@ -51,6 +51,7 @@ export function checkShell(source: string): ShellIssue[] {
           continue
         }
         if (char === '"') quote = null
+        else if (char === '`') backticks += 1
         cursor += 1
         continue
       }
@@ -123,14 +124,6 @@ export function checkPowerShell(source: string): ShellIssue[] {
       if (line.includes('#>')) blockComment = false
       continue
     }
-    // A here-string opens with @" or @' at the end of a line, including after an assignment.
-    if (quote === null) {
-      const here = /(?:^|\s)@(["'])\s*$/.exec(line)
-      if (here !== null) {
-        hereString = { term: here[1] + '@', line: lineNumber }
-        continue
-      }
-    }
     let cursor = 0
     while (cursor < line.length) {
       const char = line[cursor]
@@ -155,7 +148,17 @@ export function checkPowerShell(source: string): ShellIssue[] {
           continue
         }
         blockComment = true
-        cursor += 2
+        cursor = line.length
+        continue
+      }
+      if (
+        char === '@' &&
+        (cursor === 0 || /\s/.test(line[cursor - 1])) &&
+        (line[cursor + 1] === '"' || line[cursor + 1] === "'") &&
+        /^\s*$/.test(line.slice(cursor + 2))
+      ) {
+        hereString = { term: line[cursor + 1] + '@', line: lineNumber }
+        cursor = line.length
         continue
       }
       if (char === '"' || char === "'") {
@@ -173,6 +176,7 @@ export function checkPowerShell(source: string): ShellIssue[] {
       }
       cursor += 1
     }
+    if (hereString !== null) continue
   }
   // PowerShell strings may span lines, so an unterminated quote is reported once, at EOF.
   if (quote !== null) issues.push({ line: quoteLine, message: 'unterminated string literal' })

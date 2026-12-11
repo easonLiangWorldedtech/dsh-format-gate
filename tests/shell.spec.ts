@@ -63,3 +63,16 @@ describe('scanner false positives', () => {
     expect(checkPowerShell('<# one line #>\n)')).toHaveLength(1)
   })
 })
+describe('scanner regressions', () => {
+  it('counts a backtick inside double quotes', () => {
+    expect(checkShell('echo "`date"\n').length).toBeGreaterThan(0)
+  })
+
+  it('counts brackets before a here-string opening', () => {
+    expect(checkPowerShell('if ($x) { $s = @"\nline\n"@\n}\n')).toEqual([])
+  })
+
+  it('does not read a here-string marker from a comment', () => {
+    expect(checkPowerShell('$s = 1 # note @"\n')).toEqual([])
+  })
+})
