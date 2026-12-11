@@ -60,6 +60,16 @@
 - **回合摘要卡片** — 使用過 `format_gate` 的一輪結束後，最後回覆下方會出現一張精簡卡片，列出檔案、錯誤與警告數量，以及被改寫的檔案；每列可展開顯示 finding 及高亮問題程式碼行，懸停顯示完整清單，點擊路徑可開啟檔案。
 - **可設定開關**：執行時預設值，以及按 agent 預設、按模式（`plan`／`execute`）、按工作區的覆蓋。
 
+## DSH 版本相容性
+
+插件針對 0.2 系列：`engines.dsh` 為 `>=0.2.2-0 <0.3.0`。實測覆蓋支援範圍的最舊版本與目前 0.2 alpha：
+
+- `0.2.2-rc.5`：原始碼型別檢查與 bundle 建置通過；工具註冊表仍提供 `schemas()`。
+- `0.2.3-alpha.4`：完整測試、建置、e2e 截圖，以及以現行服務組合（`systemPrompt`、session data、projection、native registry）完成真實工具註冊啟動。
+
+插件只用該範圍內穩定的介面：`ctx.tools.register`、帶 `parameters` 與 `output.schema` 的 `defineTool`、`tools/pre-execute` 與 `tools/post-execute` waterfall、`tool.call.toolview`、`settings.section`、`plugins.row.config` 插槽、`conversation.chat.turnTail` 與 `ConversationNodeDefinition`，以及 `window.__ModuleLoader__.load({ id, factory })` 客戶端契約。測試會偵測工具註冊表投影差異（`schemas()` 與 `get()`），一套測試同時覆蓋兩個版本。
+
+若某個 DSH minor 改動這些介面，修正會以新版本發佈；插件不會在破壞性變更之上靜默退化。
 ## 安裝
 
 ```sh

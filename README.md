@@ -60,6 +60,16 @@ A DSH bundle plugin that gates and auto-formats Markdown, YAML, and any configur
 - **Turn summary card** — after a turn that used `format_gate`, a compact card under the final reply lists the files, error and warning counts, and the rewritten files; each row expands to its findings with a highlighted code line, hovering shows the full list, and clicking a path opens the file.
 - **Configurable toggles** — runtime defaults plus per-preset, per-mode (`plan`/`execute`), and per-workspace overrides.
 
+## DSH compatibility
+
+The plugin targets the 0.2 line: `engines.dsh` is `>=0.2.2-0 <0.3.0`. It is tested against the oldest 0.2 release it supports and against the current 0.2 alpha:
+
+- `0.2.2-rc.5`: source type-checks and the bundle builds; the tool registry still exposes `schemas()`.
+- `0.2.3-alpha.4`: full test suite, build, e2e capture, and a real tool-registration boot with the current service set (`systemPrompt`, session data, projection, native registry).
+
+The plugin only uses the stable surfaces of that range: `ctx.tools.register`, `defineTool` with `parameters` and `output.schema`, `tools/pre-execute` and `tools/post-execute` waterfalls, the `tool.call.toolview`, `settings.section`, and `plugins.row.config` slots, the `conversation.chat.turnTail` slot with `ConversationNodeDefinition`, and the `window.__ModuleLoader__.load({ id, factory })` client contract. Tests detect the tool-registry projection difference (`schemas()` versus `get()`) so one suite covers both versions.
+
+A new DSH minor may change those surfaces. When it does, the fix is a new release; the plugin does not silently fall back across a breaking change.
 ## Install
 
 ```sh
