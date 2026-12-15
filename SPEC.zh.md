@@ -243,4 +243,4 @@ bundle 以 client-module factory 形式建置：`window.__ModuleLoader__.load({ 
 
 ## 相容性
 
-`engines.dsh: ">=0.2.2-0 <0.3.0"`；peer 依賴 `@deepseek-ai/cordis`、`@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-llm`。
+`engines.dsh: ">=0.2.2-0 <0.4.0"`；peer 依賴 `@deepseek-ai/cordis`、`@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-llm`。

@@ -243,4 +243,4 @@ The tool, the gate, and the post-write formatter run in process: `node:fs` (the 
 
 ## Compatibility
 
-`engines.dsh: ">=0.2.2-0 <0.3.0"`; peers `@deepseek-ai/cordis`, `@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-llm`.
+`engines.dsh: ">=0.2.2-0 <0.4.0"`; peers `@deepseek-ai/cordis >=4.0.0 <5.0.0`, `@deepseek-ai/dsh-tools >=0.2.2-0 <0.4.0`, `@deepseek-ai/dsh-llm >=0.2.2-0 <0.4.0`.

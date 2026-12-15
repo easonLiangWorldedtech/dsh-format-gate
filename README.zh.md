@@ -62,10 +62,11 @@
 
 ## DSH 版本相容性
 
-插件針對 0.2 系列：`engines.dsh` 為 `>=0.2.2-0 <0.3.0`。實測覆蓋支援範圍的最舊版本與目前 0.2 alpha：
+插件同時支援 0.2 與 0.3 系列：`engines.dsh` 為 `>=0.2.2-0 <0.4.0`。實測覆蓋最舊支援版本、0.2 alpha 系列與目前 0.3 release candidate：
 
 - `0.2.2-rc.5`：原始碼型別檢查與 bundle 建置通過；工具註冊表仍提供 `schemas()`。
-- `0.2.3-alpha.4`：完整測試、建置、e2e 截圖，以及以現行服務組合（`systemPrompt`、session data、projection、native registry）完成真實工具註冊啟動。
+- `0.2.3-alpha.4`：完整測試、建置、e2e 截圖，以及以 0.2.3 服務組合（`systemPrompt`、session data、projection、native registry）完成真實工具註冊啟動。
+- `0.3.0-rc.2`：完整測試、建置、e2e 截圖與工具註冊啟動，於 Cordis 4.2.0 與 Schemastery 3.20.0 下通過；`ConversationNodeDefinition`、`TurnTailOwnerProps`、`presentationMeta` 與 `conversation.chat.turnTail` 插槽均無變動。
 
 插件只用該範圍內穩定的介面：`ctx.tools.register`、帶 `parameters` 與 `output.schema` 的 `defineTool`、`tools/pre-execute` 與 `tools/post-execute` waterfall、`tool.call.toolview`、`settings.section`、`plugins.row.config` 插槽、`conversation.chat.turnTail` 與 `ConversationNodeDefinition`，以及 `window.__ModuleLoader__.load({ id, factory })` 客戶端契約。測試會偵測工具註冊表投影差異（`schemas()` 與 `get()`），一套測試同時覆蓋兩個版本。
 
