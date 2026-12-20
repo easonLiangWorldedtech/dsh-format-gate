@@ -66,7 +66,7 @@
 
 - `0.2.2-rc.5`：原始碼型別檢查與 bundle 建置通過；工具註冊表仍提供 `schemas()`。
 - `0.2.3-alpha.4`：完整測試、建置、e2e 截圖，以及以 0.2.3 服務組合（`systemPrompt`、session data、projection、native registry）完成真實工具註冊啟動。
-- `0.3.0-rc.2`：完整測試、建置、e2e 截圖與工具註冊啟動，於 Cordis 4.2.0 與 Schemastery 3.20.0 下通過；`ConversationNodeDefinition`、`TurnTailOwnerProps`、`presentationMeta` 與 `conversation.chat.turnTail` 插槽均無變動。
+- `0.3.0-rc.4`：完整測試、建置、e2e 截圖與工具註冊啟動，於 Cordis 4.2.0 與 Schemastery 3.20.0 下通過；`ConversationNodeDefinition`、`TurnTailOwnerProps`、`presentationMeta` 與 `conversation.chat.turnTail` 插槽均無變動。
 
 插件只用該範圍內穩定的介面：`ctx.tools.register`、帶 `parameters` 與 `output.schema` 的 `defineTool`、`tools/pre-execute` 與 `tools/post-execute` waterfall、`tool.call.toolview`、`settings.section`、`plugins.row.config` 插槽、`conversation.chat.turnTail` 與 `ConversationNodeDefinition`，以及 `window.__ModuleLoader__.load({ id, factory })` 客戶端契約。測試會偵測工具註冊表投影差異（`schemas()` 與 `get()`），一套測試同時覆蓋兩個版本。
 

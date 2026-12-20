@@ -79,6 +79,29 @@ describe('pre-execute gate', () => {
     expect(clean.kind).toBe('allow')
   })
 
+  it('allows a file without a final newline under the default warning', async () => {
+    const { listeners } = harness({ gate: { onToolCalls: true } })
+    const listener = listeners.get('tools/pre-execute')!
+    const decision = (await listener(
+      call('write', 'C:/tmp/a.ps1', { content: 'Write-Output 1' }),
+      () => Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
+    expect(decision.kind).toBe('allow')
+  })
+
+  it('still denies a missing final newline when configured as an error', async () => {
+    const { listeners } = harness({
+      rules: { 'ps-trailing-newline': 'error' },
+      gate: { onToolCalls: true },
+    })
+    const listener = listeners.get('tools/pre-execute')!
+    const decision = (await listener(
+      call('write', 'C:/tmp/a.ps1', { content: 'Write-Output 1' }),
+      () => Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
+    expect(decision.kind).toBe('deny')
+  })
+
   it('gates an edit by simulating the replacement', async () => {
     const directory = workspace()
     const file = join(directory, 'a.md')

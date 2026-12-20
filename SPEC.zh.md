@@ -72,7 +72,7 @@
 | `yaml-parse`             | error | YAML 語法或求值錯誤，能取得時附行與列。                     |
 | `yaml-duplicate-key`     | error | 同一 mapping 內重複的鍵。                                   |
 | `yaml-tab-indent`        | warn  | 在 block scalar 內容以外使用 Tab 縮排。                     |
-| `yaml-trailing-newline`  | error | 檔案結尾沒有換行。                                          |
+| `yaml-trailing-newline`  | warn  | 檔案結尾沒有換行。                                          |
 | `md-unclosed-fence`      | error | 圍欄程式碼區塊未關閉。                                      |
 | `md-heading-jump`        | warn  | 標題層級一次跳升超過一級。                                  |
 | `md-crlf`                | warn  | 檔案含 CRLF 換行。                                          |
@@ -83,7 +83,7 @@
 | `hidden-controls`        | error | C0/C1 控制字元，Tab、CR、LF 除外。                          |
 | `hidden-nbsp`            | warn  | U+00A0、U+2007、U+202F 的不換行空格。                       |
 | `parse`                  | error | 通用 adapter：來源無法由其 prettier parser 解析。           |
-| `trailing-newline`       | error | 通用 adapter：檔案結尾沒有換行。                            |
+| `trailing-newline`       | warn  | 通用 adapter：檔案結尾沒有換行。                            |
 
 可設定的狀態規則：`file-missing`、`file-unreadable`、`file-too-large`、`unsupported-format`、`formatter-unsupported`、`formatting-disabled`、`format-write-failed`。
 

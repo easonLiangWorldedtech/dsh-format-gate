@@ -72,7 +72,7 @@ Missing, unreadable, oversized, and unsupported files become findings and status
 | `yaml-parse`             | error   | YAML syntax or evaluation error, with line and column when known. |
 | `yaml-duplicate-key`     | error   | Duplicate mapping key inside one mapping.                         |
 | `yaml-tab-indent`        | warn    | Tab used for indentation outside block-scalar content.            |
-| `yaml-trailing-newline`  | error   | File does not end with a newline.                                 |
+| `yaml-trailing-newline`  | warn    | File does not end with a newline.                                 |
 | `md-unclosed-fence`      | error   | A fenced code block never closes.                                 |
 | `md-heading-jump`        | warn    | Heading depth increases by more than one.                         |
 | `md-crlf`                | warn    | File contains CRLF line endings.                                  |
@@ -83,11 +83,11 @@ Missing, unreadable, oversized, and unsupported files become findings and status
 | `hidden-controls`        | error   | C0/C1 control characters except tab, CR, and LF.                  |
 | `hidden-nbsp`            | warn    | U+00A0, U+2007, or U+202F non-breaking spaces.                    |
 | `parse`                  | error   | Generic adapter: source does not parse with its prettier parser.  |
-| `trailing-newline`       | error   | Generic adapter: file does not end with a newline.                |
+| `trailing-newline`       | warn    | Generic adapter: file does not end with a newline.                |
 
 Status rules that can also be configured: `file-missing`, `file-unreadable`, `file-too-large`, `unsupported-format`, `formatter-unsupported`, `formatting-disabled`, `format-write-failed`.
 
-Every rule accepts `off`, `warn`, or `error` from `rules`, including through scope overrides. Hidden-character rules are language-independent and run after every adapter gate, including programmatic adapters.
+Every rule accepts `off`, `warn`, or `error` from `rules`, including through scope overrides. All `*-trailing-newline` rules (shell and custom formats included) default to `warn`; set one to `error` to make a missing final newline deny the call. Hidden-character rules are language-independent and run after every adapter gate, including programmatic adapters.
 
 Hidden-character findings carry the codepoint in the message, for example `U+200B zero-width character`.
 

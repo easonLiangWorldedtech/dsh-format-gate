@@ -66,7 +66,7 @@ The plugin targets the 0.2 and 0.3 lines: `engines.dsh` is `>=0.2.2-0 <0.4.0`. I
 
 - `0.2.2-rc.5`: source type-checks and the bundle builds; the tool registry still exposes `schemas()`.
 - `0.2.3-alpha.4`: full test suite, build, e2e capture, and a real tool-registration boot with the 0.2.3 service set (`systemPrompt`, session data, projection, native registry).
-- `0.3.0-rc.2`: the full test suite, build, e2e capture, and the tool-registration boot pass with Cordis 4.2.0 and Schemastery 3.20.0; `ConversationNodeDefinition`, `TurnTailOwnerProps`, `presentationMeta`, and the `conversation.chat.turnTail` slot are unchanged.
+- `0.3.0-rc.4`: the full test suite, build, e2e capture, and the tool-registration boot pass with Cordis 4.2.0 and Schemastery 3.20.0; `ConversationNodeDefinition`, `TurnTailOwnerProps`, `presentationMeta`, and the `conversation.chat.turnTail` slot are unchanged.
 
 The plugin only uses the stable surfaces of that range: `ctx.tools.register`, `defineTool` with `parameters` and `output.schema`, `tools/pre-execute` and `tools/post-execute` waterfalls, the `tool.call.toolview`, `settings.section`, and `plugins.row.config` slots, the `conversation.chat.turnTail` slot with `ConversationNodeDefinition`, and the `window.__ModuleLoader__.load({ id, factory })` client contract. Tests detect the tool-registry projection difference (`schemas()` versus `get()`) so one suite covers both versions.
 
