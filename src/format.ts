@@ -34,6 +34,9 @@ export async function formatWithPrettier(
     tabWidth: options.tabWidth,
     ...(options.overrides ?? {}),
     ...options.overrides?.endOfLine === undefined ? { endOfLine: 'lf' } : {},
+    ...(options.rangeStart !== undefined && options.rangeEnd !== undefined
+      ? { rangeStart: options.rangeStart, rangeEnd: options.rangeEnd }
+      : {}),
     plugins: plugins as Plugin[],
   }
   return await prettierFormat(source, prettierOptions)

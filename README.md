@@ -87,9 +87,13 @@ The bundle inserts the `format-gate` row. It requires the DSH tools service and 
 ```yaml
 - id: format-gate
   config:
+    format:
+      exclude: ['**/*.anchor.md']
     gate:
       onToolCalls: true
       formatOnWrite: true
+      formatOnEdit: range # range | file | off
+      formatTiming: on-write # on-write | on-turn-end
       on: { error: deny, warn: ask }
     rules:
       md-crlf: error

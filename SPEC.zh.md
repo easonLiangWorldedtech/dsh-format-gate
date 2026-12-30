@@ -118,7 +118,7 @@ interface FormatAdapter {
 兩條獨立路徑：
 
 1. **Agent 觸發：** `format_gate` 帶 `format: true` 時，改寫每個具有格式化器的 adapter 對應檔案。只檢查的 adapter 會回報 `formatter-unsupported`；`format.enabled: false` 會回報 `formatting-disabled`。兩者皆為警告，檔案保持不變。
-2. **寫入後（無需 agent 操作）：** 當 `gate.formatOnWrite: true`，且 `gate.tools` 內的 `write`／`edit` 呼叫成功，插件會格式化磁碟上已寫入的檔案，內容有變動時在下一個請求附加簡短的 `additionalContexts` 提示。寫回失敗會以 `format-write-failed` 在提示中說明，並保留原本工具結果。
+2. **寫入後（無需 agent 操作）：** 當 `gate.formatOnWrite: true`，且 `gate.tools` 內的 `write`／`edit` 呼叫成功，插件會格式化磁碟上已寫入的檔案，內容有變動時在下一個請求附加包含行數變化與帶行號精簡 diff（超過 25 行變動時改為重讀警告）的 `additionalContexts` 提示，協助模型追蹤行號與原文。局部 `edit` 呼叫依 `gate.formatOnEdit`（預設 `range`，另可選 `file` 或 `off`）決定排版範圍，`gate.formatTiming: 'on-turn-end'` 會延遲至 `agent/turn-stopping` 統一排版以避免 turn 中途漂移，而 `format.exclude` glob 可略過自動排版並保留 pre-execute 閘門。寫回失敗會在該提示中說明，並保留原本工具結果。
 
 格式化器會先讓 `tools/post-execute` waterfall 其餘插件處理，遇到已否決（`block`）的決定不會覆蓋；自己的提示會與其他插件附加的 context 合併。虛擬映射與 `str_replace_editor` 的 `view` 不會格式化，超過 `maxFileBytes` 的檔案亦會跳過。寫回使用每次呼叫獨立的暫存檔名，並保留原有檔案權限。
 
@@ -193,9 +193,12 @@ format:
   printWidth: 80
   tabWidth: 2
   plugins: [] # prettier plugins, usually !!js(import(...))
+  exclude: [] # glob patterns skipped by post-write auto-formatting
 gate:
   onToolCalls: false # mount the pre-execute gate
   formatOnWrite: true # mount the post-write formatter (default)
+  formatOnEdit: range # range | file | off
+  formatTiming: on-write # on-write | on-turn-end
   tools: [write, edit]
   on: { error: deny, warn: ignore }
 scopes:

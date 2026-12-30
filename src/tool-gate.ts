@@ -6,13 +6,15 @@ import type { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import type { GateToolMapping, GateToolSpec, RootConfig } from './config.ts'
+import { summarizeFormatDiff } from './diff.ts'
+import { isExcludedPath } from './exclude.ts'
 import { resolveFormatOverrides } from './format.ts'
 import { cleanMessage } from './text.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
 import { SHELL_SPECS } from './shell.ts'
 import { applySeverities, genericGate } from './rules.ts'
-import type { Runtime } from './runtime.ts'
-import type { Finding, GateOptions } from './types.ts'
+import type { AgentLike, Runtime } from './runtime.ts'
+import type { Finding, FormatAdapter, GateOptions } from './types.ts'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
@@ -253,12 +255,128 @@ async function gateCall(
     return { kind: 'ask', reason: describeFindings(filePath, warnings) }
   return next()
 }
+interface PendingFormat {
+  readonly filePath: string
+  readonly resolved: string
+  readonly agent: AgentLike | undefined
+  fullFile: boolean
+  newString: string | undefined
+  replaceAll: boolean
+}
+
+interface FormatDiskResult {
+  readonly changed: boolean
+  readonly before?: string
+  readonly after?: string
+  readonly writeFailed?: boolean
+}
+
+/**
+ * Compute a line-aligned UTF-16 range covering an edit's replacement text.
+ * Returns undefined when the replacement is empty or appears ambiguously.
+ * @param source - committed file source on disk.
+ * @param newString - replacement text from the edit call.
+ * @param replaceAll - whether the edit replaced every occurrence.
+ * @returns line-aligned range bounds, or undefined to fall back to full-file formatting.
+ */
+function computeEditRange(
+  source: string,
+  newString: string | undefined,
+  replaceAll: boolean,
+): { rangeStart: number; rangeEnd: number } | undefined {
+  if (newString === undefined || newString.length === 0) return undefined
+  const first = source.indexOf(newString)
+  if (first === -1) return undefined
+  let end: number
+  if (replaceAll) {
+    const last = source.lastIndexOf(newString)
+    end = last + newString.length
+  } else {
+    if (source.indexOf(newString, first + 1) !== -1) return undefined
+    end = first + newString.length
+  }
+  const lineStart = first === 0 ? 0 : source.lastIndexOf('\n', first - 1) + 1
+  const nextNewline = source.indexOf('\n', end)
+  const lineEnd = nextNewline === -1 ? source.length : nextNewline + 1
+  return { rangeStart: lineStart, rangeEnd: lineEnd }
+}
+
+/**
+ * Read, format, and atomically write one file back to disk.
+ * @param adapter - resolved format adapter with a formatter.
+ * @param resolved - absolute file path.
+ * @param config - effective config for this file.
+ * @param range - optional range bounds for partial edit formatting.
+ * @returns outcome indicating whether the file changed or failed to write.
+ */
+async function formatFileOnDisk(
+  adapter: FormatAdapter,
+  resolved: string,
+  config: RootConfig,
+  range: { rangeStart: number; rangeEnd: number } | undefined,
+): Promise<FormatDiskResult> {
+  if (adapter.format === undefined) return { changed: false }
+  let info: Awaited<ReturnType<typeof stat>>
+  try {
+    info = await stat(resolved)
+  } catch {
+    return { changed: false }
+  }
+  if (!info.isFile() || info.size > config.maxFileBytes) return { changed: false }
+  let source: string
+  try {
+    source = await readFile(resolved, 'utf8')
+  } catch {
+    return { changed: false }
+  }
+  const overrides = await resolveFormatOverrides(resolved)
+  const baseOptions = {
+    printWidth: config.format.printWidth,
+    tabWidth: config.format.tabWidth,
+    ...(overrides === undefined ? {} : { overrides }),
+  }
+  let formatted: string
+  try {
+    formatted = await adapter.format(source, range === undefined ? baseOptions : { ...baseOptions, ...range })
+  } catch {
+    if (range === undefined) return { changed: false }
+    try {
+      formatted = await adapter.format(source, baseOptions)
+    } catch {
+      return { changed: false }
+    }
+  }
+  if (formatted === source) return { changed: false }
+  // A per-call temporary name keeps concurrent format runs from overwriting each other.
+  const temporary = resolved + '.' + randomUUID() + '.format-gate.tmp'
+  try {
+    await writeFile(temporary, formatted, 'utf8')
+    await chmod(temporary, info.mode)
+    await rename(temporary, resolved)
+  } catch {
+    await rm(temporary, { force: true })
+    return { changed: false, writeFailed: true }
+  }
+  return { changed: true, before: source, after: formatted }
+}
+
+/**
+ * Resolve the session key used to batch `on-turn-end` formatting.
+ * @param agent - optional live agent handle.
+ * @returns stable session key.
+ */
+function sessionKeyOf(agent: AgentLike | undefined): string {
+  const id = agent?.session?.id
+  return id === undefined ? 'default' : String(id)
+}
+
 /**
  * Format the committed file after a successful mutation call.
  * @param runtime - plugin runtime.
  * @param exec - the completed call.
  * @param result - the dispatch outcome.
  * @param next - delegation for the unchanged outcome.
+ * @param pendingBySession - deferred formatting queue for `on-turn-end` mode.
  * @returns the decision, carrying our notice alongside any delegated context.
  */
 async function formatCommitted(
@@ -266,6 +384,7 @@ async function formatCommitted(
   exec: ToolExecution,
   result: Readonly<ToolExecutionResult>,
   next: () => Promise<PostToolDecision>,
+  pendingBySession: Map<string, Map<string, PendingFormat>>,
 ): Promise<PostToolDecision> {
   // Delegate first: other plugins may block this result, and the waterfall must not be cut.
   const delegated = await next()
@@ -291,31 +410,51 @@ async function formatCommitted(
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined || adapter.format === undefined) return delegated
   const resolved = runtime.resolvePath(filePath, exec.agent)
-  let info: Awaited<ReturnType<typeof stat>>
-  try {
-    info = await stat(resolved)
-  } catch {
+  if (isExcludedPath(filePath, resolved, runtime.root(exec.agent), config.format.exclude)) return delegated
+
+  const isEdit = mapping.kind === 'edit' || (exec.name === 'str_replace_editor' && record.command === 'str_replace')
+  if (isEdit && config.gate.formatOnEdit === 'off') return delegated
+
+  const rawNew = mapping.new === undefined ? firstString(record, ['new_string', 'new_str']) : record[mapping.new]
+  const newString = typeof rawNew === 'string' ? rawNew : undefined
+  const replaceAll = record.replace_all === true
+
+  if (config.gate.formatTiming === 'on-turn-end') {
+    const key = sessionKeyOf(exec.agent)
+    let bucket = pendingBySession.get(key)
+    if (bucket === undefined) {
+      bucket = new Map()
+      pendingBySession.set(key, bucket)
+    }
+    const existing = bucket.get(resolved)
+    const wantFull = !isEdit || config.gate.formatOnEdit === 'file'
+    if (existing !== undefined) {
+      existing.fullFile = true
+      existing.newString = undefined
+    } else {
+      bucket.set(resolved, {
+        filePath,
+        resolved,
+        agent: exec.agent,
+        fullFile: wantFull,
+        newString: wantFull ? undefined : newString,
+        replaceAll,
+      })
+    }
     return delegated
   }
-  if (!info.isFile() || info.size > config.maxFileBytes) return delegated
-  let source: string
-  try {
-    source = await readFile(resolved, 'utf8')
-  } catch {
-    return delegated
+
+  let range: { rangeStart: number; rangeEnd: number } | undefined
+  if (isEdit && config.gate.formatOnEdit === 'range' && newString !== undefined) {
+    try {
+      const current = await readFile(resolved, 'utf8')
+      range = computeEditRange(current, newString, replaceAll)
+    } catch {
+      return delegated
+    }
   }
-  let formatted: string
-  try {
-    const overrides = await resolveFormatOverrides(resolved)
-    formatted = await adapter.format(source, {
-      printWidth: config.format.printWidth,
-      tabWidth: config.format.tabWidth,
-      ...(overrides === undefined ? {} : { overrides }),
-    })
-  } catch {
-    return delegated
-  }
-  if (formatted === source) return delegated
+
+  const outcome = await formatFileOnDisk(adapter, resolved, config, range)
   const notice = (text: string): PostToolDecision => ({
     ...delegated,
     additionalContexts: [
@@ -323,25 +462,54 @@ async function formatCommitted(
       createUserMessage({ content: [{ type: 'text' as const, text }], source: { kind: 'format-gate' as const } }),
     ],
   })
-  // A per-call temporary name keeps concurrent format runs from overwriting each other.
-  const temporary = resolved + '.' + randomUUID() + '.format-gate.tmp'
-  try {
-    await writeFile(temporary, formatted, 'utf8')
-    await chmod(temporary, info.mode)
-    await rename(temporary, resolved)
-  } catch {
-    await rm(temporary, { force: true })
-    return notice(`format-gate could not write formatted ${filePath} back to disk.`)
-  }
-  return notice(`format-gate normalised ${filePath} with the ${adapter.id} formatter.`)
+  if (outcome.writeFailed) return notice(`format-gate could not write formatted ${filePath} back to disk.`)
+  if (!outcome.changed || outcome.before === undefined || outcome.after === undefined) return delegated
+  return notice(summarizeFormatDiff(filePath, adapter.id, outcome.before, outcome.after))
 }
+
+/**
+ * Flush any files queued during `on-turn-end` formatting when the turn completes.
+ * @param runtime - plugin runtime.
+ * @param pendingBySession - deferred formatting queue.
+ * @param agent - agent finishing its turn.
+ */
+async function flushTurnFormats(
+  runtime: Runtime,
+  pendingBySession: Map<string, Map<string, PendingFormat>>,
+  agent: AgentLike | undefined,
+): Promise<void> {
+  const key = sessionKeyOf(agent)
+  const bucket = pendingBySession.get(key)
+  if (bucket === undefined || bucket.size === 0) return
+  pendingBySession.delete(key)
+  for (const item of bucket.values()) {
+    const config = runtime.configFor({ agent: item.agent, path: item.filePath })
+    if (!config.gate.formatOnWrite || !config.format.enabled) continue
+    if (isExcludedPath(item.filePath, item.resolved, runtime.root(item.agent), config.format.exclude)) continue
+    const adapter = runtime.registry.resolve(item.filePath)
+    if (adapter === undefined || adapter.format === undefined) continue
+    let range: { rangeStart: number; rangeEnd: number } | undefined
+    if (!item.fullFile && item.newString !== undefined) {
+      try {
+        const current = await readFile(item.resolved, 'utf8')
+        range = computeEditRange(current, item.newString, item.replaceAll)
+      } catch {
+        continue
+      }
+    }
+    await formatFileOnDisk(adapter, item.resolved, config, range)
+  }
+}
+
 /**
  * Mount the pre-execute gate and the post-write formatter when configured.
  * @param ctx - plugin context.
  * @param runtime - plugin runtime.
  */
 export function mountToolGate(ctx: Context, runtime: Runtime): void {
+  const pendingBySession = new Map<string, Map<string, PendingFormat>>()
   // The gate flags are volatile, so the listeners mount once and read them per call.
   ctx.on('tools/pre-execute', (exec, next) => gateCall(runtime, exec, next))
-  ctx.on('tools/post-execute', (exec, result, next) => formatCommitted(runtime, exec, result, next))
+  ctx.on('tools/post-execute', (exec, result, next) => formatCommitted(runtime, exec, result, next, pendingBySession))
+  ctx.on('agent/turn-stopping', (payload) => flushTurnFormats(runtime, pendingBySession, payload.agent))
 }

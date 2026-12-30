@@ -32,6 +32,11 @@ declare module '@deepseek-ai/cordis' {
       session: { readonly id: unknown },
       event: { readonly type: string; readonly data?: { readonly active?: boolean } },
     ): void
+    'agent/turn-stopping'(payload: {
+      readonly agent?: AgentLike
+      readonly turn: number
+      readonly signal?: AbortSignal
+    }): Promise<void> | void
   }
   interface Context {
     formatGate: FormatGateRegistry

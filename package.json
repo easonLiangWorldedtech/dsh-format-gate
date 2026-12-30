@@ -1,6 +1,6 @@
 {
   "name": "dsh-format-gate",
-  "version": "0.17.6",
+  "version": "0.18.0",
   "description": "DSH bundle plugin that gates and auto-formats Markdown, YAML, and extensible formats, including hidden-character checks.",
   "type": "module",
   "license": "MIT",
@@ -17,7 +17,7 @@
   ],
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.2.2-0 <0.4.0"
+    "dsh": ">=0.2.2-0 <0.5.0"
   },
   "dsh": {
     "bundle": {
@@ -47,8 +47,8 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.0 <5.0.0",
-    "@deepseek-ai/dsh-tools": ">=0.2.2-0 <0.4.0",
-    "@deepseek-ai/dsh-llm": ">=0.2.2-0 <0.4.0"
+    "@deepseek-ai/dsh-tools": ">=0.2.2-0 <0.5.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-0 <0.5.0"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.20.0",

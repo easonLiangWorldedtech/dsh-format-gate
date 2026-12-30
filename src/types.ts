@@ -35,6 +35,10 @@ export interface FormatOptions {
   tabWidth: number
   /** Options resolved from the nearest prettier config, applied over the width settings. */
   overrides?: Record<string, unknown>
+  /** Optional 0-based UTF-16 offset where range formatting starts. */
+  rangeStart?: number
+  /** Optional 0-based UTF-16 offset where range formatting ends. */
+  rangeEnd?: number
 }
 
 /** One format adapter: file matching, gate rules, and an optional formatter. */

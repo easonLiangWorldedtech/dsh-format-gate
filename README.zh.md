@@ -87,9 +87,13 @@ bundle 會插入 `format-gate` 一列。它需要 DSH 的 tools 服務，並在�
 ```yaml
 - id: format-gate
   config:
+    format:
+      exclude: ['**/*.anchor.md']
     gate:
       onToolCalls: true
       formatOnWrite: true
+      formatOnEdit: range # range | file | off
+      formatTiming: on-write # on-write | on-turn-end
       on: { error: deny, warn: ask }
     rules:
       md-crlf: error

@@ -24,6 +24,8 @@ export interface FormatConfig {
   printWidth: number
   tabWidth: number
   plugins: unknown[]
+  /** Glob patterns skipped by post-write auto-formatting (pre-execute gating still runs). */
+  exclude: string[]
 }
 
 /** How one gated tool carries its target path and the text it would write. */
@@ -49,12 +51,22 @@ export interface GateToolMapping {
 /** One gated tool: its name, or an explicit argument mapping. */
 export type GateToolSpec = string | GateToolMapping
 
+/** How post-execute formatting scopes partial `edit` calls. */
+export type FormatOnEditMode = 'range' | 'file' | 'off'
+
+/** When post-execute formatting runs relative to the active turn. */
+export type FormatTiming = 'on-write' | 'on-turn-end'
+
 /** Gate listener settings. */
 export interface GateConfig {
   /** Run the tools/pre-execute gate. */
   onToolCalls: boolean
   /** Run the formatter after a successful write/edit (no agent action). */
   formatOnWrite: boolean
+  /** Formatting scope for partial edit calls (`range`, `file`, or `off`). */
+  formatOnEdit: FormatOnEditMode
+  /** When automatic formatting runs (`on-write` immediately, or `on-turn-end` on turn-stopping). */
+  formatTiming: FormatTiming
   /** Tools the listeners inspect; `write` and `edit` are understood by default. */
   tools: GateToolSpec[]
   /** Decisions when findings are present. */
@@ -155,14 +167,17 @@ export const Config = z.object({
       printWidth: z.number().default(80),
       tabWidth: z.number().default(2),
       plugins: z.array(z.any()).default([]),
+      exclude: z.array(z.string()).default([]),
     })
     .default({})
     .volatile()
-    .description('Formatter settings and loaded prettier plugins.'),
+    .description('Formatter settings, exclude globs, and loaded prettier plugins.'),
   gate: z
     .object({
       onToolCalls: z.boolean().default(false),
       formatOnWrite: z.boolean().default(true),
+      formatOnEdit: z.union([z.const('range'), z.const('file'), z.const('off')]).default('range'),
+      formatTiming: z.union([z.const('on-write'), z.const('on-turn-end')]).default('on-write'),
       tools: z
         .array(
           z.union([
@@ -215,10 +230,12 @@ export const DEFAULT_CONFIG: RootConfig = {
   maxFileBytes: 1048576,
   rules: {},
   formats: [],
-  format: { enabled: true, printWidth: 80, tabWidth: 2, plugins: [] },
+  format: { enabled: true, printWidth: 80, tabWidth: 2, plugins: [], exclude: [] },
   gate: {
     onToolCalls: false,
     formatOnWrite: true,
+    formatOnEdit: 'range',
+    formatTiming: 'on-write',
     tools: ['write', 'edit'],
     on: { error: 'deny', warn: 'ignore' },
   },
@@ -236,7 +253,7 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
     ...base,
     rules: { ...base.rules },
     formats: [...base.formats],
-    format: { ...base.format, plugins: [...base.format.plugins] },
+    format: { ...base.format, plugins: [...base.format.plugins], exclude: [...base.format.exclude] },
     gate: {
       ...base.gate,
       tools: base.gate.tools.map((entry) => (typeof entry === 'string' ? entry : { ...entry })),
@@ -250,7 +267,12 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
     if (override.maxFileBytes !== undefined) result.maxFileBytes = override.maxFileBytes
     if (override.rules !== undefined) result.rules = { ...result.rules, ...override.rules }
     if (override.formats !== undefined) result.formats = [...override.formats]
-    if (override.format !== undefined) result.format = { ...result.format, ...override.format }
+    if (override.format !== undefined)
+      result.format = {
+        ...result.format,
+        ...override.format,
+        ...(override.format.exclude !== undefined ? { exclude: [...override.format.exclude] } : {}),
+      }
     if (override.gate !== undefined)
       result.gate = {
         ...result.gate,

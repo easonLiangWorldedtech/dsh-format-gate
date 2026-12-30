@@ -118,7 +118,7 @@ interface FormatAdapter {
 Two independent paths:
 
 1. **Agent-invoked:** `format_gate` with `format: true` rewrites every file whose adapter has a formatter. A gate-only adapter reports `formatter-unsupported`; `format.enabled: false` reports `formatting-disabled`. Both are warnings and leave the file untouched.
-2. **Post-write (no agent action):** with `gate.formatOnWrite: true`, after a successful `write`/`edit` call in `gate.tools`, the plugin formats the committed file on disk and attaches a short `additionalContexts` note to the next request when the content changed. A failed write-back reports through `format-write-failed` in that note and keeps the original tool result.
+2. **Post-write (no agent action):** with `gate.formatOnWrite: true`, after a successful `write`/`edit` call in `gate.tools`, the plugin formats the committed file on disk and attaches an `additionalContexts` note with line-count delta plus a compact numbered diff (or a re-read warning when more than 25 lines changed) so the model can track line shifts and snippets. Partial `edit` calls follow `gate.formatOnEdit` (`range` by default, `file`, or `off`), `gate.formatTiming: 'on-turn-end'` defers formatting until `agent/turn-stopping` to eliminate mid-turn drift, and `format.exclude` globs skip auto-formatting while keeping pre-execute gating active. A failed write-back reports in that note and keeps the original tool result.
 
 The formatter delegates to the rest of the `tools/post-execute` waterfall before formatting, keeps a delegated `block` decision unchanged, merges its own notice with delegated additional contexts, skips virtual mappings and `str_replace_editor` view calls, and refuses targets above `maxFileBytes`. Write-back uses a per-call temporary name and preserves the file mode.
 
@@ -193,9 +193,12 @@ format:
   printWidth: 80
   tabWidth: 2
   plugins: [] # prettier plugins, usually !!js(import(...))
+  exclude: [] # glob patterns skipped by post-write auto-formatting
 gate:
   onToolCalls: false # mount the pre-execute gate
   formatOnWrite: true # mount the post-write formatter (default)
+  formatOnEdit: range # range | file | off
+  formatTiming: on-write # on-write | on-turn-end
   tools: [write, edit]
   on: { error: deny, warn: ignore }
 scopes:

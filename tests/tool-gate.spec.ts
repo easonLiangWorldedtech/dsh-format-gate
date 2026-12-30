@@ -323,4 +323,101 @@ describe('post-execute formatter', () => {
     expect(readFileSync(file, 'utf8')).toBe('# Title\n\n* item   \n')
     expect(JSON.stringify(decision)).not.toContain('normalised')
   })
+
+  it('includes line count and compact diff hunks in the post-format notice', async () => {
+    const directory = workspace()
+    const file = join(directory, 'a.ts')
+    writeFileSync(file, 'const a={x:1}\n')
+    const { listeners } = harness({ gate: { formatOnWrite: true } })
+    const listener = listeners.get('tools/post-execute')!
+    const decision = (await listener(call('write', file, { content: 'const a={x:1}\n' }), result(), () =>
+      Promise.resolve({ kind: 'accept' } as PostToolDecision),
+    )) as PostToolDecision
+    const serialized = JSON.stringify(decision)
+    expect(serialized).toContain('line count unchanged')
+    expect(serialized).toContain('+ 1: const a = { x: 1 };')
+  })
+
+  it('formats only the edited range on edit when formatOnEdit is range (default)', async () => {
+    const directory = workspace()
+    const file = join(directory, 'range.ts')
+    writeFileSync(file, 'const untouched={a:1}\n\nconst edited={b:2}\n\nconst alsoUntouched={c:3}\n')
+    const { listeners } = harness({ gate: { formatOnWrite: true, formatOnEdit: 'range' } })
+    const listener = listeners.get('tools/post-execute')!
+    await listener(
+      call('edit', file, { old_string: 'const edited={b:1}', new_string: 'const edited={b:2}' }),
+      result(),
+      () => Promise.resolve({ kind: 'accept' } as PostToolDecision),
+    )
+    const after = readFileSync(file, 'utf8')
+    expect(after).toContain('const untouched={a:1}')
+    expect(after).toContain('const edited = { b: 2 };')
+    expect(after).toContain('const alsoUntouched={c:3}')
+  })
+
+  it('skips formatting on edit when formatOnEdit is off', async () => {
+    const directory = workspace()
+    const file = join(directory, 'off.ts')
+    const original = 'const x={a:1}\n'
+    writeFileSync(file, original)
+    const { listeners } = harness({ gate: { formatOnWrite: true, formatOnEdit: 'off' } })
+    const listener = listeners.get('tools/post-execute')!
+    const delegated: PostToolDecision = { kind: 'accept' }
+    const decision = (await listener(
+      call('edit', file, { old_string: 'const x={a:0}', new_string: 'const x={a:1}' }),
+      result(),
+      () => Promise.resolve(delegated),
+    )) as PostToolDecision
+    expect(decision).toBe(delegated)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+  })
+
+  it('defers formatting until agent/turn-stopping when formatTiming is on-turn-end', async () => {
+    const directory = workspace()
+    const file = join(directory, 'deferred.ts')
+    writeFileSync(file, 'const x={a:1}\n')
+    const { listeners } = harness({ gate: { formatOnWrite: true, formatTiming: 'on-turn-end' } })
+    const post = listeners.get('tools/post-execute')!
+    const stopping = listeners.get('agent/turn-stopping')!
+    expect(stopping).toBeDefined()
+
+    const exec = { ...call('write', file, { content: 'const x={a:1}\n' }), agent: { session: { id: 'sess-1' } } } as unknown as ToolExecution
+    const delegated: PostToolDecision = { kind: 'accept' }
+    const decision = (await post(exec, result(), () => Promise.resolve(delegated))) as PostToolDecision
+    expect(decision).toBe(delegated)
+    // Mid-turn: file stays unformatted so line numbers and snippets do not drift.
+    expect(readFileSync(file, 'utf8')).toBe('const x={a:1}\n')
+
+    // Turn end: queued file is formatted atomically.
+    await (stopping as unknown as (payload: { agent: { session: { id: string } }; turn: number }) => Promise<void>)({
+      agent: { session: { id: 'sess-1' } },
+      turn: 1,
+    })
+    expect(readFileSync(file, 'utf8')).toBe('const x = { a: 1 };\n')
+  })
+
+  it('skips post-execute formatting for format.exclude matches while pre-execute still gates', async () => {
+    const directory = workspace()
+    const file = join(directory, 'notes.anchor.md')
+    const original = '# Title\n\n* item   \n'
+    writeFileSync(file, original)
+    const { listeners } = harness({
+      gate: { onToolCalls: true, formatOnWrite: true },
+      format: { exclude: ['*.anchor.md'] },
+    })
+    const pre = listeners.get('tools/pre-execute')!
+    const post = listeners.get('tools/post-execute')!
+
+    const bad = (await pre(call('write', file, { content: '```ts\n' }), () =>
+      Promise.resolve({ kind: 'allow' } as PreToolDecision),
+    )) as PreToolDecision
+    expect(bad.kind).toBe('deny')
+
+    const delegated: PostToolDecision = { kind: 'accept' }
+    const decision = (await post(call('write', file, { content: original }), result(), () =>
+      Promise.resolve(delegated),
+    )) as PostToolDecision
+    expect(decision).toBe(delegated)
+    expect(readFileSync(file, 'utf8')).toBe(original)
+  })
 })
