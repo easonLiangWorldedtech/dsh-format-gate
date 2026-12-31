@@ -1,9 +1,11 @@
 /** The model-facing `format_gate` tool. @module dsh-format-gate/gate-tool */
 
-import { chmod, rename, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, rename, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
+import { dirname } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import { isExcludedPath } from './exclude.ts'
 import { resolveFormatOverrides } from './format.ts'
 import { cleanMessage } from './text.ts'
 import { hiddenCharFindings } from './hidden-chars.ts'
@@ -153,13 +155,30 @@ export function buildGateTool(runtime: Runtime) {
     name: runtime.config.toolName,
     description:
       'Gate and format files in-process: report rule findings per file and, when format is true, rewrite files with the adapter formatter. ' +
+      'Also patches and commits short-TTL rejected-write drafts via draft_id + edits so large writes do not need to be regenerated. ' +
       'Covers Markdown, YAML, hidden characters, and configured formats. Use this instead of running formatters or linters through a shell.',
     parameters: {
       paths: {
         type: 'array',
         items: { type: 'string' },
-        required: true,
-        description: 'Files to gate; relative paths resolve against the session working directory.',
+        description: 'Files to gate; relative paths resolve against the session working directory. Omit when using draft_id.',
+      },
+      draft_id: {
+        type: 'string',
+        description: 'Short-TTL draft id returned by a rejected write; patches, re-gates, formats, and writes to the original target path.',
+      },
+      edits: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            old_string: { type: 'string', required: true, description: 'Exact substring in the cached draft to replace.' },
+            new_string: { type: 'string', required: true, description: 'Replacement text.' },
+            replace_all: { type: 'boolean', description: 'Replace every occurrence instead of requiring a unique match.' },
+          },
+        },
+        description: 'Incremental replacements applied to the cached draft identified by draft_id.',
       },
       format: { type: 'boolean', description: 'Auto-format every file whose adapter has a formatter.' },
       rules: { type: 'array', items: { type: 'string' }, description: 'Restrict findings to these rule ids.' },
@@ -235,12 +254,192 @@ export function buildGateTool(runtime: Runtime) {
       render: (_args, value) => renderReport(value as GateReport),
       presentationMeta: (_args, value) => buildCardMeta(value as GateReport),
     },
-    presentCall: (args) => ({ card: 'generic', title: 'format gate', locations: args.paths.map((path) => ({ path })) }),
+    presentCall: (args) => ({
+      card: 'generic',
+      title: args.draft_id !== undefined ? `format gate (${args.draft_id})` : 'format gate',
+      locations: (args.paths ?? []).map((path) => ({ path })),
+    }),
     async execute(args, exec) {
       const wanted = args.rules !== undefined && args.rules.length > 0 ? new Set(args.rules) : undefined
+      const maxFindings = Math.max(1, args.maxFindingsPerFile ?? 20)
+
+      if (args.draft_id !== undefined && args.draft_id.trim().length > 0) {
+        const draftId = args.draft_id.trim()
+        const draft = await runtime.drafts.get(draftId)
+        if (draft === undefined) {
+          const missing: FileReport = {
+            path: draftId,
+            language: 'unknown',
+            status: 'missing',
+            findings: [{ rule: 'draft-expired', severity: 'error', message: `draft ${draftId} not found or expired` }],
+            formatted: false,
+            changed: false,
+          }
+          return { ok: false, truncated: false, summary: { files: 1, errors: 1, warnings: 0 }, files: [missing] }
+        }
+
+        const config = runtime.configFor({ agent: exec.agent, path: draft.resolvedPath })
+        const options: GateOptions = { severities: config.rules, maxFindings, signal: exec.signal }
+        const adapter = runtime.registry.resolve(draft.resolvedPath)
+        const language = adapter?.id ?? 'unknown'
+
+        let patched = draft.content
+        for (const edit of args.edits ?? []) {
+          if (edit.old_string.length === 0) {
+            const mismatch: FileReport = {
+              path: draft.targetPath,
+              language,
+              status: 'ok',
+              findings: [{ rule: 'draft-edit-mismatch', severity: 'error', message: 'old_string must be non-empty' }],
+              formatted: false,
+              changed: false,
+            }
+            return { ok: false, truncated: false, summary: { files: 1, errors: 1, warnings: 0 }, files: [mismatch] }
+          }
+          const first = patched.indexOf(edit.old_string)
+          if (first === -1) {
+            const mismatch: FileReport = {
+              path: draft.targetPath,
+              language,
+              status: 'ok',
+              findings: [
+                { rule: 'draft-edit-mismatch', severity: 'error', message: `old_string not found in cached draft ${draftId}` },
+              ],
+              formatted: false,
+              changed: false,
+            }
+            return { ok: false, truncated: false, summary: { files: 1, errors: 1, warnings: 0 }, files: [mismatch] }
+          }
+          if (edit.replace_all === true) {
+            patched = patched.split(edit.old_string).join(edit.new_string)
+          } else {
+            if (patched.indexOf(edit.old_string, first + 1) !== -1) {
+              const ambiguous: FileReport = {
+                path: draft.targetPath,
+                language,
+                status: 'ok',
+                findings: [
+                  {
+                    rule: 'draft-edit-ambiguous',
+                    severity: 'error',
+                    message: `old_string matched multiple locations in cached draft ${draftId}; provide more context or set replace_all: true`,
+                  },
+                ],
+                formatted: false,
+                changed: false,
+              }
+              return { ok: false, truncated: false, summary: { files: 1, errors: 1, warnings: 0 }, files: [ambiguous] }
+            }
+            patched = patched.slice(0, first) + edit.new_string + patched.slice(first + edit.old_string.length)
+          }
+        }
+
+        const findings: Finding[] = []
+        let truncated = false
+        if (adapter !== undefined) {
+          try {
+            const gated = await gateSource(adapter, patched, options)
+            truncated = gated.truncated
+            findings.push(...gated.findings.map((finding) => ({ ...finding, message: cleanMessage(finding.message) })))
+          } catch (error) {
+            findings.push(...statusFinding('gate-failed', errorMessage(error, 'adapter gate failed'), options))
+          }
+        }
+        const visible = applySeverities(findings, config.rules).filter(
+          (finding) => wanted === undefined || wanted.has(finding.rule),
+        )
+        const errors = visible.filter((finding) => finding.severity === 'error')
+        const warnings = visible.filter((finding) => finding.severity === 'warn')
+        if (errors.length > 0) {
+          // Persist partial progress and refresh TTL so a follow-up patch can finish cleanly.
+          await runtime.drafts.update(draft.id, patched, config.gate.draftBackup.ttlMs)
+          const reported = visible.slice(0, maxFindings)
+          const fileReport: FileReport = {
+            path: draft.targetPath,
+            language,
+            status: 'ok',
+            findings: reported,
+            formatted: false,
+            changed: false,
+            excerpt: excerptOf(patched, reported),
+          }
+          return {
+            ok: false,
+            truncated: truncated || visible.length > maxFindings,
+            summary: { files: 1, errors: errors.length, warnings: warnings.length },
+            files: [fileReport],
+          }
+        }
+
+        let finalContent = patched
+        let formatted = false
+        const shouldFormat =
+          (args.format === true || (args.format !== false && config.gate.formatOnWrite)) &&
+          config.format.enabled &&
+          adapter?.format !== undefined &&
+          !isExcludedPath(draft.targetPath, draft.resolvedPath, runtime.root(exec.agent), config.format.exclude)
+        if (shouldFormat && adapter?.format !== undefined) {
+          try {
+            const overrides = await resolveFormatOverrides(draft.resolvedPath)
+            finalContent = await adapter.format(patched, {
+              printWidth: config.format.printWidth,
+              tabWidth: config.format.tabWidth,
+              ...(overrides === undefined ? {} : { overrides }),
+            })
+            formatted = true
+          } catch {
+            // Best-effort format: commit the valid patched draft even if formatting fails.
+          }
+        }
+
+        let fileMode: number | undefined
+        try {
+          fileMode = (await stat(draft.resolvedPath)).mode
+        } catch {
+          fileMode = undefined
+        }
+        const temporary = `${draft.resolvedPath}.${randomUUID()}.format-gate.tmp`
+        try {
+          await mkdir(dirname(draft.resolvedPath), { recursive: true })
+          await writeFile(temporary, finalContent, 'utf8')
+          if (fileMode !== undefined) await chmod(temporary, fileMode)
+          await rename(temporary, draft.resolvedPath)
+        } catch (error) {
+          await rm(temporary, { force: true })
+          const writeErr = statusFinding('format-write-failed', errorMessage(error, 'draft write-back failed'), options)
+          const fileReport: FileReport = {
+            path: draft.targetPath,
+            language,
+            status: 'unreadable',
+            findings: writeErr,
+            formatted: false,
+            changed: false,
+          }
+          return { ok: false, truncated: false, summary: { files: 1, errors: 1, warnings: 0 }, files: [fileReport] }
+        }
+
+        await runtime.drafts.delete(draft.id)
+        const reported = visible.slice(0, maxFindings)
+        const fileReport: FileReport = {
+          path: draft.targetPath,
+          language,
+          status: 'ok',
+          findings: reported,
+          formatted,
+          changed: true,
+          excerpt: excerptOf(finalContent, reported),
+        }
+        return {
+          ok: true,
+          truncated: truncated || visible.length > maxFindings,
+          summary: { files: 1, errors: 0, warnings: warnings.length },
+          files: [fileReport],
+        }
+      }
+
       const files: FileReport[] = []
       let truncated = false
-      for (const raw of args.paths) {
+      for (const raw of args.paths ?? []) {
         const path = runtime.resolvePath(raw, exec.agent)
         // Each path resolves its own workspace scope instead of inheriting the first path's config.
         const config = runtime.configFor({ agent: exec.agent, path })

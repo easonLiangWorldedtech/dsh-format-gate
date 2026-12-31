@@ -161,7 +161,7 @@ interface FormatAdapter {
 
 - 未宣告的副檔名會跳過。
 
-Error 級 finding 會拒絕呼叫，若 `gate.on.error: 'ask'` 則改為詢問；警告 finding 只在 `gate.on.warn: 'ask'` 時詢問。理由會列出最多十條 finding 及其 rule id 與行號。
+Error 級 finding 會拒絕呼叫，若 `gate.on.error: 'ask'` 則改為詢問；警告 finding 只在 `gate.on.warn: 'ask'` 時詢問。理由會列出最多十條 finding 及其 rule id 與行號。當大小達 `gate.draftBackup.minBytes`（預設 `1500`）以上的 `write` 被拒且非敏感檔名（`.env`、`*secret*`、`*.key`、`*.pem`、SSH 金鑰）時，插件會把草稿以 `0600` 權限暫存於系統暫存目錄 `gate.draftBackup.ttlMs`（預設 `300000`，5 分鐘）並回傳 `draft_id`；模型只需呼叫 `format_gate({ draft_id, edits })` 局部修補錯誤行，無須重新生成整份檔案。
 
 pre-execute 決策不能改寫參數（已記錄輸入的契約），因此工具呼叫路徑不做格式化；寫入時格式化屬寫入後路徑。
 
@@ -199,6 +199,7 @@ gate:
   formatOnWrite: true # mount the post-write formatter (default)
   formatOnEdit: range # range | file | off
   formatTiming: on-write # on-write | on-turn-end
+  draftBackup: { enabled: true, ttlMs: 300000, minBytes: 1500 }
   tools: [write, edit]
   on: { error: deny, warn: ignore }
 scopes:

@@ -57,6 +57,16 @@ export type FormatOnEditMode = 'range' | 'file' | 'off'
 /** When post-execute formatting runs relative to the active turn. */
 export type FormatTiming = 'on-write' | 'on-turn-end'
 
+/** Short-TTL temp cache settings for rejected large write payloads. */
+export interface DraftBackupConfig {
+  /** Cache rejected write payloads so models can patch via `format_gate` instead of regenerating. */
+  enabled: boolean
+  /** Time-to-live in milliseconds before the cached draft is deleted (default 300000 = 5m). */
+  ttlMs: number
+  /** Minimum UTF-8 byte size of a rejected write payload to cache (default 1500). */
+  minBytes: number
+}
+
 /** Gate listener settings. */
 export interface GateConfig {
   /** Run the tools/pre-execute gate. */
@@ -67,6 +77,8 @@ export interface GateConfig {
   formatOnEdit: FormatOnEditMode
   /** When automatic formatting runs (`on-write` immediately, or `on-turn-end` on turn-stopping). */
   formatTiming: FormatTiming
+  /** Short-TTL temp backup for rejected large `write` calls. */
+  draftBackup: DraftBackupConfig
   /** Tools the listeners inspect; `write` and `edit` are understood by default. */
   tools: GateToolSpec[]
   /** Decisions when findings are present. */
@@ -100,7 +112,10 @@ export interface PartialConfig {
   rules?: Record<string, RuleSeverity>
   formats?: FormatSpecConfig[]
   format?: Partial<FormatConfig>
-  gate?: Partial<Omit<GateConfig, 'on'>> & { on?: Partial<GateConfig['on']> }
+  gate?: Partial<Omit<GateConfig, 'on' | 'draftBackup'>> & {
+    on?: Partial<GateConfig['on']>
+    draftBackup?: Partial<DraftBackupConfig>
+  }
   scopes?: Partial<ScopesConfig>
 }
 
@@ -178,6 +193,13 @@ export const Config = z.object({
       formatOnWrite: z.boolean().default(true),
       formatOnEdit: z.union([z.const('range'), z.const('file'), z.const('off')]).default('range'),
       formatTiming: z.union([z.const('on-write'), z.const('on-turn-end')]).default('on-write'),
+      draftBackup: z
+        .object({
+          enabled: z.boolean().default(true),
+          ttlMs: z.number().default(300000),
+          minBytes: z.number().default(1500),
+        })
+        .default({}),
       tools: z
         .array(
           z.union([
@@ -236,6 +258,7 @@ export const DEFAULT_CONFIG: RootConfig = {
     formatOnWrite: true,
     formatOnEdit: 'range',
     formatTiming: 'on-write',
+    draftBackup: { enabled: true, ttlMs: 300000, minBytes: 1500 },
     tools: ['write', 'edit'],
     on: { error: 'deny', warn: 'ignore' },
   },
@@ -256,6 +279,7 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
     format: { ...base.format, plugins: [...base.format.plugins], exclude: [...base.format.exclude] },
     gate: {
       ...base.gate,
+      draftBackup: { ...base.gate.draftBackup },
       tools: base.gate.tools.map((entry) => (typeof entry === 'string' ? entry : { ...entry })),
       on: { ...base.gate.on },
     },
@@ -277,6 +301,7 @@ export function mergeConfigs(base: RootConfig, overrides: readonly PartialConfig
       result.gate = {
         ...result.gate,
         ...override.gate,
+        draftBackup: { ...result.gate.draftBackup, ...(override.gate.draftBackup ?? {}) },
         on: { ...result.gate.on, ...(override.gate.on ?? {}) },
       }
     if (override.scopes !== undefined) {

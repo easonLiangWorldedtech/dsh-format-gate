@@ -7,6 +7,7 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import type { GateToolMapping, GateToolSpec, RootConfig } from './config.ts'
 import { summarizeFormatDiff } from './diff.ts'
+import { formatTtlLabel } from './drafts.ts'
 import { isExcludedPath } from './exclude.ts'
 import { resolveFormatOverrides } from './format.ts'
 import { cleanMessage } from './text.ts'
@@ -235,7 +236,8 @@ async function gateCall(
   const filePath = payload.path
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined) return next()
-  const source = await simulatedSource(payload, runtime.resolvePath(filePath, exec.agent), config.maxFileBytes)
+  const resolved = runtime.resolvePath(filePath, exec.agent)
+  const source = await simulatedSource(payload, resolved, config.maxFileBytes)
   if (source === undefined) return next()
   const options: GateOptions = { severities: config.rules, maxFindings: 20, signal: exec.signal }
   let adapterFindings: Finding[]
@@ -248,8 +250,18 @@ async function gateCall(
   const errors = visible.filter((finding) => finding.severity === 'error')
   const warnings = visible.filter((finding) => finding.severity === 'warn')
   if (errors.length > 0) {
-    const reason = describeFindings(filePath, errors)
-    return config.gate.on.error === 'ask' ? { kind: 'ask', reason } : { kind: 'deny', reason }
+    let reason = describeFindings(filePath, errors)
+    if (config.gate.on.error === 'ask') return { kind: 'ask', reason }
+    if (payload.kind === 'write' && config.gate.draftBackup.enabled) {
+      const saved = await runtime.drafts.save(filePath, resolved, payload.source, config.gate.draftBackup)
+      if (saved !== undefined) {
+        const ttl = formatTtlLabel(config.gate.draftBackup.ttlMs)
+        reason +=
+          `\nDraft cached for ${ttl} (draft_id: ${saved.id}). ` +
+          `Patch the reported line(s) via ${config.toolName}({ draft_id: "${saved.id}", edits: [{ old_string, new_string }] }) instead of regenerating the full file.`
+      }
+    }
+    return { kind: 'deny', reason }
   }
   if (warnings.length > 0 && config.gate.on.warn === 'ask')
     return { kind: 'ask', reason: describeFindings(filePath, warnings) }
@@ -403,13 +415,15 @@ async function formatCommitted(
   if (exec.name === 'str_replace_editor' && record.command === 'view') return delegated
   const filePath = targetPathOf(record, candidate)
   if (filePath === undefined) return delegated
+  const resolved = runtime.resolvePath(filePath, exec.agent)
+  // A successful write/edit supersedes any cached rejected draft for the same target.
+  await runtime.drafts.clearForTarget(resolved)
   const config = runtime.configFor({ agent: exec.agent, path: filePath })
   if (!config.gate.formatOnWrite || !config.format.enabled) return delegated
   const mapping = mappingFor(config.gate.tools, exec.name)
   if (mapping === undefined || mapping.kind === 'virtual') return delegated
   const adapter = runtime.registry.resolve(filePath)
   if (adapter === undefined || adapter.format === undefined) return delegated
-  const resolved = runtime.resolvePath(filePath, exec.agent)
   if (isExcludedPath(filePath, resolved, runtime.root(exec.agent), config.format.exclude)) return delegated
 
   const isEdit = mapping.kind === 'edit' || (exec.name === 'str_replace_editor' && record.command === 'str_replace')

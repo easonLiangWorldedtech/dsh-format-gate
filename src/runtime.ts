@@ -17,6 +17,7 @@ import {
 } from './adapters.ts'
 import type { AppliedConfig, FormatSpecConfig, RootConfig } from './config.ts'
 import { fieldValue, snapshotConfig } from './config.ts'
+import { createDraftStore, type DraftStore } from './drafts.ts'
 import { createRegistry, type FormatGateRegistry } from './registry.ts'
 import { shellAdapter } from './shell.ts'
 import { effectiveConfig, workspaceRootOf, type ScopeInputs } from './scopes.ts'
@@ -46,6 +47,7 @@ declare module '@deepseek-ai/cordis' {
 /** Services and derived state shared by the tool and the tool-call listeners. */
 export interface Runtime {
   readonly registry: FormatGateRegistry
+  readonly drafts: DraftStore
   readonly config: RootConfig
   configFor(input: { agent?: AgentLike; path?: string }): RootConfig
   modeOf(agent?: AgentLike): 'plan' | 'execute'
@@ -82,6 +84,10 @@ function optionalService<T>(ctx: Context, name: string): T | undefined {
 export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
   const base = snapshotConfig(config)
   const registry = createRegistry()
+  const drafts = createDraftStore()
+  ctx.on('dispose' as never, () => {
+    void drafts.dispose()
+  })
   registry.registerAdapter(markdownAdapter())
   registry.registerAdapter(yamlAdapter())
   registry.registerAdapter(javascriptAdapter())
@@ -148,5 +154,5 @@ export function createRuntime(ctx: Context, config: AppliedConfig): Runtime {
     if (input.path !== undefined) inputs.workspace = workspaceRootOf(resolvePath(input.path, input.agent))
     return effectiveConfig(snapshotConfig(config), inputs)
   }
-  return { registry, config: base, configFor, modeOf, presetOf, root, resolvePath }
+  return { registry, drafts, config: base, configFor, modeOf, presetOf, root, resolvePath }
 }

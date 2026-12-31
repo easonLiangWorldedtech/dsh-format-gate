@@ -161,7 +161,7 @@ With `gate.onToolCalls: true`, `tools/pre-execute` gates the payload of every to
 
 - Non-claimed extensions are skipped.
 
-Error findings deny the call, or ask when `gate.on.error: 'ask'`; warning findings ask only when `gate.on.warn: 'ask'`. The reason lists up to ten findings with their rule ids and lines.
+Error findings deny the call, or ask when `gate.on.error: 'ask'`; warning findings ask only when `gate.on.warn: 'ask'`. The reason lists up to ten findings with their rule ids and lines. When a `write` payload of at least `gate.draftBackup.minBytes` (default `1500`) is denied and its filename is not sensitive (`.env`, `*secret*`, `*.key`, `*.pem`, SSH keys), the plugin caches the draft in OS temp storage (`0600`) for `gate.draftBackup.ttlMs` (default `300000`, 5 minutes) and returns a `draft_id`; the model can patch only the offending lines via `format_gate({ draft_id, edits })` instead of regenerating the full file.
 
 The pre-execute decision cannot rewrite arguments (the logged-input contract), so the tool-call path never formats; formatting on write is the post-write path.
 
@@ -199,6 +199,7 @@ gate:
   formatOnWrite: true # mount the post-write formatter (default)
   formatOnEdit: range # range | file | off
   formatTiming: on-write # on-write | on-turn-end
+  draftBackup: { enabled: true, ttlMs: 300000, minBytes: 1500 }
   tools: [write, edit]
   on: { error: deny, warn: ignore }
 scopes:

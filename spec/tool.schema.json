@@ -1,15 +1,45 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "format_gate",
-  "description": "Gate and format files in-process: report rule findings per file and, when format is true, rewrite files with the adapter formatter. Covers Markdown, YAML, hidden characters, and configured formats. Use this instead of running formatters or linters through a shell.",
+  "description": "Gate and format files in-process: report rule findings per file and, when format is true, rewrite files with the adapter formatter. Also patches and commits short-TTL rejected-write drafts via draft_id + edits so large writes do not need to be regenerated. Covers Markdown, YAML, hidden characters, and configured formats. Use this instead of running formatters or linters through a shell.",
   "parameters": {
     "type": "object",
     "properties": {
       "paths": {
         "type": "array",
-        "description": "Files to gate; relative paths resolve against the session working directory.",
+        "description": "Files to gate; relative paths resolve against the session working directory. Omit when using draft_id.",
         "items": {
           "type": "string"
+        }
+      },
+      "draft_id": {
+        "type": "string",
+        "description": "Short-TTL draft id returned by a rejected write; patches, re-gates, formats, and writes to the original target path."
+      },
+      "edits": {
+        "type": "array",
+        "description": "Incremental replacements applied to the cached draft identified by draft_id.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "old_string": {
+              "type": "string",
+              "description": "Exact substring in the cached draft to replace."
+            },
+            "new_string": {
+              "type": "string",
+              "description": "Replacement text."
+            },
+            "replace_all": {
+              "type": "boolean",
+              "description": "Replace every occurrence instead of requiring a unique match."
+            }
+          },
+          "required": [
+            "old_string",
+            "new_string"
+          ]
         }
       },
       "format": {
@@ -27,10 +57,7 @@
         "type": "number",
         "description": "Maximum findings reported per file (default 20)."
       }
-    },
-    "required": [
-      "paths"
-    ]
+    }
   },
   "output": {
     "type": "object",
@@ -90,6 +117,9 @@
                   "column": {
                     "type": "number"
                   },
+                  "length": {
+                    "type": "number"
+                  },
                   "message": {
                     "type": "string"
                   }
@@ -101,6 +131,45 @@
             },
             "changed": {
               "type": "boolean"
+            },
+            "excerpt": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "start": {
+                    "type": "number"
+                  },
+                  "line": {
+                    "type": "number"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ranges": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "column": {
+                          "type": "number"
+                        },
+                        "length": {
+                          "type": "number"
+                        },
+                        "severity": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }
